@@ -6,9 +6,9 @@ import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { update, useTable } from '@/lib/store'
 import { EVENT_KIND, type CalEvent } from '@/lib/types'
 import { capital, day, fmt, iso, today } from '@/lib/dates'
-import { Avatar, Empty, Segmented, useCanEdit, useOpen } from '@/components/ui'
-import { EventDialog, inkOn } from '@/components/event-dialog'
-import { CheckButton } from '@/components/task-drawer'
+import { Avatar, Empty, Segmented, useCanEdit } from './ui'
+import { EventDialog, inkOn } from './event-dialog'
+import { CheckButton } from './task-drawer'
 
 type View = 'mes' | 'semana' | 'lista'
 const WEEK = { weekStartsOn: 1 } as const
@@ -26,17 +26,17 @@ function useNarrow() {
   return narrow
 }
 
-export default function Calendar() {
+/** Calendario de Inicio. El mes a la vista lo guarda la página, que muestra su objetivo. */
+export function Calendar({ cursor, setCursor, setOpen }: {
+  cursor: Date; setCursor: (d: Date) => void; setOpen: (id: string) => void
+}) {
   const canEdit = useCanEdit()
   const narrow = useNarrow()
   const events = [...useTable('events')].sort(order)
   const [view, setView] = useState<View>('mes')
-  const [cursor, setCursor] = useState(() => new Date())
   const [selected, setSelected] = useState(today)
   const [creating, setCreating] = useState<string | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
-  const [open, setOpen] = useOpen()
-  const current = events.find((e) => e.id === open)
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 6 } }),
@@ -45,7 +45,7 @@ export default function Calendar() {
   const days = view === 'semana'
     ? eachDayOfInterval({ start: startOfWeek(cursor, WEEK), end: endOfWeek(cursor, WEEK) })
     : eachDayOfInterval({ start: startOfWeek(startOfMonth(cursor), WEEK), end: endOfWeek(endOfMonth(cursor), WEEK) })
-  const move = (n: number) => setCursor((c) => (view === 'semana' ? addWeeks(c, n) : addMonths(c, n)))
+  const move = (n: number) => setCursor(view === 'semana' ? addWeeks(cursor, n) : addMonths(cursor, n))
   const title = view === 'semana'
     ? `${fmt(days[0], isSameMonth(days[0], days[6]) ? 'd' : 'd MMM')} – ${fmt(days[6], 'd MMM yyyy')}`
     : capital(fmt(cursor, 'MMMM yyyy'))
@@ -61,9 +61,6 @@ export default function Calendar() {
 
   return (
     <>
-      <header className="page-head"><h1>Calendario</h1>
-        {canEdit && <button className="btn primary" onClick={() => setCreating(narrow ? selected : today())}><Plus size={16} /> Nuevo</button>}
-      </header>
       <div className="filters between">
         <div className="row">
           <button className="icon-btn" aria-label="Anterior" onClick={() => move(-1)}><ChevronLeft size={18} /></button>
@@ -71,7 +68,10 @@ export default function Calendar() {
           <h2 className="period" aria-live="polite">{title}</h2>
           <button className="btn quiet" onClick={() => { setCursor(new Date()); setSelected(today()) }}>Hoy</button>
         </div>
-        <Segmented label="Vista" value={view} options={[['mes', 'Mes'], ['semana', 'Semana'], ['lista', 'Lista']]} onChange={setView} />
+        <div className="row">
+          <Segmented label="Vista" value={view} options={[['mes', 'Mes'], ['semana', 'Semana'], ['lista', 'Lista']]} onChange={setView} />
+          {canEdit && <button className="btn primary" onClick={() => setCreating(narrow ? selected : today())}><Plus size={16} /> Nuevo</button>}
+        </div>
       </div>
       {view === 'lista' ? (
         <Agenda events={monthEvents} onOpen={setOpen} empty="No hay nada este mes." />
@@ -98,7 +98,6 @@ export default function Calendar() {
         </section>
       )}
       {creating && <EventDialog date={creating} onClose={() => setCreating(null)} />}
-      {current && <EventDialog key={current.id} event={current} onClose={() => setOpen(null)} />}
     </>
   )
 }

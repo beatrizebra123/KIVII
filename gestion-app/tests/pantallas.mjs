@@ -47,7 +47,7 @@ await t('alta por enlace: nombre y contraseña', async () => {
   await bea.getByLabel('Repite la contraseña').fill('manzana-Roja-77')
   await snap(bea, '00-alta')
   await bea.getByRole('button', { name: 'Guardar y entrar' }).click()
-  await bea.getByRole('heading', { name: 'Hola, Bea' }).waitFor()
+  await bea.getByRole('heading', { name: /Tareas de hoy/ }).waitFor()
 })
 await t('añadir al developer y que entre solo con contraseña', async () => {
   await nav(bea, 'Equipo')
@@ -63,7 +63,7 @@ await t('añadir al developer y que entre solo con contraseña', async () => {
   await dev.getByText('Contraseña incorrecta.').waitFor()
   await dev.getByLabel('Contraseña').fill('tornillo-Azul-88')
   await dev.getByRole('button', { name: 'Entrar' }).click()
-  await dev.getByRole('heading', { name: 'Hola, Alex' }).waitFor()
+  await dev.getByRole('heading', { name: /Tareas de hoy/ }).waitFor()
   await snap(bea, '01-equipo')
 })
 await t('tareas: crear, y aparece en el otro dispositivo sin recargar', async () => {
@@ -202,7 +202,8 @@ await t('documentos: vista previa de Word y Excel, buscar, descargar y mover', a
 })
 const inMonth = (d) => `${new Date().toLocaleDateString('sv').slice(0, 8)}${String(d).padStart(2, '0')}`
 await t('calendario: crear, color, arrastrar y vistas', async () => {
-  await nav(bea, 'Calendario'); await nav(dev, 'Calendario')
+  await nav(bea, 'Inicio'); await nav(dev, 'Inicio')
+  assert.equal(await bea.getByRole('link', { name: 'Calendario' }).count(), 0)
   for (const [title, day, kind, color] of [['Lanzar la beta', 24, 'objetivo', '#CCFF00'], ['Entrega del diseño', 23, 'entrega', '#FFB74A'], ['Reunión con gestoría', 28, 'evento', '#8AB6FF']]) {
     await bea.getByRole('button', { name: 'Nuevo', exact: true }).click()
     const d = bea.getByRole('dialog')
@@ -224,12 +225,30 @@ await t('calendario: crear, color, arrastrar y vistas', async () => {
   await bea.getByRole('checkbox', { name: 'Completar Entrega del diseño' }).click()
   await bea.locator('.task.done').waitFor(); await snap(bea, '17-lista')
 })
-await t('inicio muestra todo; recargar conserva los datos y la sesión', async () => {
-  await nav(bea, 'Inicio'); await bea.getByRole('heading', { name: 'Hola, Bea' }).waitFor(); await saved(bea); await bea.reload()
-  for (const x of ['Preparar la beta', 'Lanzar la beta', 'Nueva pantalla de facturas', 'Presupuesto.xlsx']) await bea.getByText(x).first().waitFor()
+await t('inicio: objetivo del mes y tareas de hoy, en ambos', async () => {
+  await dev.getByLabel('Objetivo del mes').first().waitFor()
+  assert.equal(await bea.getByLabel('Objetivo del mes').inputValue(), 'Lanzar la beta')
+  await bea.getByRole('button', { name: 'Mes' }).click()
+  await bea.getByRole('button', { name: 'Siguiente' }).click()
+  const g = bea.getByPlaceholder(/Escribe el objetivo de/)
+  await g.fill('Conseguir cien autónomos'); await bea.keyboard.press('Enter')
+  await bea.locator('.chip', { hasText: 'Conseguir cien' }).waitFor()
+  await bea.waitForTimeout(500); assert.equal(await bea.locator('.chip', { hasText: 'Conseguir cien' }).count(), 1)
+  await bea.getByRole('button', { name: 'Hoy', exact: true }).click()
+  for (const x of ['Llamar a la gestoría', 'Responder a la imprenta']) { await bea.getByLabel('Nueva tarea para hoy').fill(x); await bea.keyboard.press('Enter') }
+  await dev.getByRole('button', { name: 'Llamar a la gestoría', exact: true }).waitFor()
+  await dev.getByRole('checkbox', { name: 'Completar Llamar a la gestoría' }).click()
+  await bea.locator('.lines .done', { hasText: 'Llamar a la gestoría' }).waitFor()
+  await bea.getByRole('button', { name: 'Responder a la imprenta' }).click()
+  await bea.getByRole('dialog').getByLabel('Añadir subtarea').waitFor(); await bea.keyboard.press('Escape')
+  await bea.locator('.chip', { hasText: 'Lanzar la beta' }).click(); await bea.getByRole('dialog').getByLabel('Tipo').waitFor(); await bea.keyboard.press('Escape')
+})
+await t('recargar conserva los datos y la sesión', async () => {
+  await nav(bea, 'Inicio'); await bea.getByRole('heading', { name: /Tareas de hoy/ }).waitFor(); await saved(bea); await bea.reload()
+  for (const x of ['Responder a la imprenta', 'Lanzar la beta']) await bea.getByText(x).first().waitFor()
   await snap(bea, '18-inicio'); await nav(dev, 'Inicio'); await snap(dev, '19-inicio-movil')
   await bea.setViewportSize({ width: 820, height: 1100 }); await snap(bea, '20-inicio-tablet')
-  for (const p of ['Tareas', 'Ideas', 'Documentos', 'Calendario', 'Equipo', 'Inicio']) for (const w of [bea, dev]) {
+  for (const p of ['Tareas', 'Ideas', 'Documentos', 'Equipo', 'Inicio']) for (const w of [bea, dev]) {
     await nav(w, p); await w.waitForTimeout(150)
     assert.ok(await w.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `desborda a lo ancho: ${p}`)
   }

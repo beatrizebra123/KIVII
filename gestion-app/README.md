@@ -1,6 +1,6 @@
 # KIVII · Gestión interna
 
-Espacio de trabajo privado en `kiviiapp.com/gestionydeberes`: tareas, ideas, documentos y calendario.
+Espacio de trabajo privado en `kiviiapp.com/gestionydeberes`: inicio con el objetivo del mes, el calendario y las tareas de hoy; tareas, ideas y documentos.
 Next.js + TypeScript + Supabase.
 
 ## Cómo está montado
