@@ -323,16 +323,16 @@ dialog.small .actions { margin-top: 22px; }
   .home { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Móvil: menú abajo */
+/* Móvil: menú arriba, siempre a la vista */
 @media (max-width: 720px) {
   input, select, textarea { font-size: 16px; }
   .frame { display: block; }
-  .main { padding: 28px 18px 110px; }
-  .side { position: fixed; inset: auto 0 0; z-index: 5; height: auto; flex-direction: row; background: var(--bg); border: 0; border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+  .main { padding: 24px 18px 48px; }
+  .side { z-index: 5; height: auto; flex-direction: row; background: var(--bg); border: 0; border-bottom: 1px solid var(--line); padding: calc(6px + env(safe-area-inset-top)) 8px 6px; }
   .brand { display: none; }
   .side nav { display: flex; flex: 1; justify-content: space-between; }
   .side-foot { margin: 0; }
-  .save-state.off { position: fixed; top: 0; inset-inline: 0; background: var(--alert); color: #fff; padding: 5px; font-size: 12px; }
+  .save-state.off { position: absolute; top: 100%; inset-inline: 0; background: var(--alert); color: #fff; padding: 5px; font-size: 12px; }
   .me { border: 0; padding: 0; }
   .side nav a { width: 44px; height: 44px; }
   h1 { font-size: 26px; }
@@ -361,5 +361,5 @@ dialog.small .actions { margin-top: 22px; }
   .cal.compact .chip { width: 8px; height: 8px; min-height: 0; padding: 0; border-radius: 50%; }
   .cal.compact .chip > * { display: none; }
   .period { min-width: 0; }
-  .toast { bottom: 84px; border-radius: 14px; width: max-content; }
+  .toast { bottom: 24px; border-radius: 14px; width: max-content; }
 }

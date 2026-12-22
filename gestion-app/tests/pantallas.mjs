@@ -159,6 +159,9 @@ await t('tareas: tres columnas que caben; lo que pone otra persona se distingue 
     if (width === 768) await snap(bea, '35-tres-tablet')
   }
   const his = dev.getByRole('region', { name: 'Alex Dev' }).locator('.task').first()
+  // En el móvil el menú va arriba y sigue ahí al bajar.
+  const bar = () => dev.locator('.side').evaluate((e) => Math.round(e.getBoundingClientRect().top))
+  assert.equal(await bar(), 0); await dev.evaluate(() => scrollTo(0, 9999)); assert.equal(await bar(), 0); await dev.evaluate(() => scrollTo(0, 0))
   await his.getByText('De Bea').waitFor(); await his.getByText('Development').waitFor()
   await dev.getByRole('link', { name: 'Tareas, 1 para revisar' }).waitFor()
   await newTask(dev, 'Mandar las capturas', async (d) => { await d.getByLabel('Responsable').selectOption({ label: 'Bea' }); await d.getByLabel('Fecha').fill(inDays(1)) })
@@ -444,7 +447,7 @@ await t('sin conexión: el cambio espera y se guarda al volver', async () => {
   await bea.context().setOffline(true)
   await newTask(bea, 'Escrita sin conexión')
   await bea.getByText('Sin conexión, reintentando').waitFor({ timeout: 20000 })
-  await bea.context().setOffline(false)
+  await snap(bea, '41-sin-conexion'); await bea.context().setOffline(false)
   await dev.getByText('Escrita sin conexión').waitFor({ timeout: 20000 })
 })
 await t('salir vuelve a la entrada', async () => {
