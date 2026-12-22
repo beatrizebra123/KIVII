@@ -1,5 +1,5 @@
-:HL["/gestionydeberes/_next/static/chunks/1s9hd6k3-6q8j.css","style"]
+:HL["/gestionydeberes/_next/static/chunks/3nfugm-ri8k02.css","style"]
 :HC["/",""]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"documentos","h":96,"c":"$Q2"}]]
-0:{"b":"htspBcEjI1WGVypPNfCTQ","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"yrktejc2e_WdNOcXywftl","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
