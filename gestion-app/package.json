@@ -1,0 +1,30 @@
+{
+  "name": "kivii-gestion",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "date-fns": "^4.4.0",
+    "lucide-react": "^1.95.0",
+    "mammoth": "^1.13.1",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.32"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright-core": "^1.66.1",
+    "supabase": "^3.7.0",
+    "typescript": "^7.1.2"
+  }
+}
