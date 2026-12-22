@@ -7,6 +7,7 @@ import { dueLabel, today } from '@/lib/dates'
 import { Avatar, Empty, Segmented, Select, useCanEdit, useOpen } from '@/components/ui'
 import { CategoryManager, useCategories } from '@/components/categories'
 import { CheckButton, setTask, TaskDrawer } from '@/components/task-drawer'
+import { Dot, NEUTRAL } from '@/components/color'
 import { TaskDialog } from '@/components/task-dialog'
 
 type Filter = 'todas' | TaskStatus
@@ -83,7 +84,7 @@ function TaskRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
     <li className={`task ${done ? 'done' : ''}`}>
       <CheckButton done={done} disabled={!canEdit} label={`Completar ${task.title}`} onChange={(v) => setTask(task.id, { status: v ? 'completada' : 'pendiente' })} />
       <button className="task-open" onClick={onOpen}>
-        <span className="task-title">{task.title}</span>
+        <span className="task-title">{task.color !== NEUTRAL && <Dot color={task.color} />}{task.title}</span>
         <span className="task-meta">
           {task.status === 'en_progreso' && <span className="tag">En progreso</span>}
           {task.priority !== 'media' && !done && <span className={`priority ${task.priority}`}>{PRIORITY[task.priority]}</span>}

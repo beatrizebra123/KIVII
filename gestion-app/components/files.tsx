@@ -107,6 +107,37 @@ function OpenTab({ file }: { file: FileInfo }) {
   return url ? <a className="btn" href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} /> Abrir aparte</a> : null
 }
 
+/** Archivos elegidos antes de crear: se ven al momento y se suben al guardar. */
+export function PickFiles({ files, onChange, disabled }: { files: File[]; onChange: (files: File[]) => void; disabled: boolean }) {
+  return (
+    <div>
+      {files.length > 0 && (
+        <div className="gallery">
+          {files.map((f, i) => (
+            <figure key={i}>
+              <LocalThumb file={f} />
+              <button type="button" className="icon-btn float" aria-label={`Quitar ${f.name}`} disabled={disabled} onClick={() => onChange(files.filter((x) => x !== f))}><X size={14} /></button>
+            </figure>
+          ))}
+        </div>
+      )}
+      {!disabled && <FileButton className="dropzone" onFiles={(list) => onChange([...files, ...list])}><ImageIcon size={16} /> Añadir imágenes o archivos</FileButton>}
+    </div>
+  )
+}
+function LocalThumb({ file }: { file: File }) {
+  const [url, setUrl] = useState<string>()
+  const image = fileKind({ name: file.name, mime: file.type }) === 'image'
+  useEffect(() => {
+    if (!image) return
+    const made = URL.createObjectURL(file)
+    setUrl(made)
+    return () => URL.revokeObjectURL(made)
+  }, [file, image])
+  if (image) return url ? <img src={url} alt={file.name} /> : <span className="thumb-wait" />
+  return <span className="thumb-file"><KindIcon file={{ name: file.name, mime: file.type }} size={26} /><small>{file.name}</small></span>
+}
+
 /** Archivos de una tarea o de una idea, con arrastrar y soltar. */
 export function Attachments({ owner, files, gallery = false }: { owner: Owner; files: Attachment[]; gallery?: boolean }) {
   const me = useMe()

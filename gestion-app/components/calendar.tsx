@@ -4,15 +4,30 @@ import { addMonths, addWeeks, eachDayOfInterval, endOfMonth, endOfWeek, isSameMo
 import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, pointerWithin, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { update, useTable } from '@/lib/store'
-import { EVENT_KIND, type CalEvent } from '@/lib/types'
+import { EVENT_KIND, type CalEvent, type Task } from '@/lib/types'
 import { capital, day, fmt, iso, today } from '@/lib/dates'
 import { Avatar, Empty, Segmented, useCanEdit } from './ui'
-import { EventDialog, inkOn } from './event-dialog'
-import { CheckButton } from './task-drawer'
+import { Dot, inkOn } from './color'
+import { EventDialog } from './event-dialog'
+import { CheckButton, setTask } from './task-drawer'
 
 type View = 'mes' | 'semana' | 'lista'
 const WEEK = { weekStartsOn: 1 } as const
-const order = (a: CalEvent, b: CalEvent) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || a.created_at.localeCompare(b.created_at)
+
+/** Lo que se pinta en el calendario: lo creado en él y las tareas con fecha. */
+type Item = {
+  id: string; title: string; color: string; label: string; date: string; time: string | null; assignee: string | null
+  completed: boolean; created_at: string; move: (date: string) => void; complete: (v: boolean) => void
+}
+const fromEvent = (e: CalEvent): Item => ({
+  ...e, label: EVENT_KIND[e.kind],
+  move: (date) => void update('events', e.id, { date }), complete: (completed) => void update('events', e.id, { completed }),
+})
+const fromTask = (t: Task): Item => ({
+  ...t, label: 'Tarea', date: t.due_date!, time: null, completed: t.status === 'completada',
+  move: (due_date) => setTask(t.id, { due_date }), complete: (v) => setTask(t.id, { status: v ? 'completada' : 'pendiente' }),
+})
+const order = (a: Item, b: Item) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || a.created_at.localeCompare(b.created_at)
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(false)
@@ -32,7 +47,7 @@ export function Calendar({ cursor, setCursor, setOpen }: {
 }) {
   const canEdit = useCanEdit()
   const narrow = useNarrow()
-  const events = [...useTable('events')].sort(order)
+  const events = [...useTable('events').map(fromEvent), ...useTable('tasks').filter((t) => t.due_date).map(fromTask)].sort(order)
   const [view, setView] = useState<View>('mes')
   const [selected, setSelected] = useState(today)
   const [creating, setCreating] = useState<string | null>(null)
@@ -52,7 +67,7 @@ export function Calendar({ cursor, setCursor, setOpen }: {
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setDragging(null)
     const event = events.find((e) => e.id === active.id)
-    if (event && over && over.id !== event.date) void update('events', event.id, { date: String(over.id) })
+    if (event && over && over.id !== event.date) event.move(String(over.id))
   }
   const pick = (d: string) => { if (narrow) setSelected(d); else if (canEdit) setCreating(d) }
   const monthEvents = events.filter((e) => e.date.startsWith(fmt(cursor, 'yyyy-MM')))
@@ -116,10 +131,10 @@ function Day({ date, outside, selected, withName, onPick, children }: {
   )
 }
 
-function Chip({ event, disabled, onOpen }: { event: CalEvent; disabled: boolean; onOpen: () => void }) {
+function Chip({ event, disabled, onOpen }: { event: Item; disabled: boolean; onOpen: () => void }) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: event.id, disabled })
   return (
-    <button ref={setNodeRef} {...listeners} {...attributes} aria-disabled={undefined} title={event.title}
+    <button ref={setNodeRef} {...listeners} {...attributes} aria-disabled={undefined} title={`${event.label}: ${event.title}`}
       className={`chip ${event.completed ? 'completed' : ''} ${isDragging ? 'ghost' : ''}`} style={{ background: event.color, color: inkOn(event.color) }} onClick={onOpen}>
       {event.completed && <Check size={12} strokeWidth={3} />}
       <span>{event.time && <b>{event.time.slice(0, 5)} </b>}{event.title}</span>
@@ -127,18 +142,18 @@ function Chip({ event, disabled, onOpen }: { event: CalEvent; disabled: boolean;
   )
 }
 
-function Agenda({ events, onOpen, empty, hideDate = false }: { events: CalEvent[]; onOpen: (id: string) => void; empty: string; hideDate?: boolean }) {
+function Agenda({ events, onOpen, empty, hideDate = false }: { events: Item[]; onOpen: (id: string) => void; empty: string; hideDate?: boolean }) {
   const canEdit = useCanEdit()
   if (!events.length) return <Empty>{empty}</Empty>
   return (
     <ul className="tasks">
       {events.map((e) => (
         <li key={e.id} className={`task ${e.completed ? 'done' : ''}`}>
-          <CheckButton done={e.completed} disabled={!canEdit} label={`Completar ${e.title}`} onChange={(completed) => void update('events', e.id, { completed })} />
+          <CheckButton done={e.completed} disabled={!canEdit} label={`Completar ${e.title}`} onChange={e.complete} />
           <button className="task-open" onClick={() => onOpen(e.id)}>
-            <span className="task-title"><i className="dot" style={{ background: e.color }} />{e.title}</span>
+            <span className="task-title"><Dot color={e.color} />{e.title}</span>
             <span className="task-meta">
-              <span>{EVENT_KIND[e.kind]}</span>
+              <span>{e.label}</span>
               {(!hideDate || e.time) && <span>{hideDate ? '' : capital(fmt(day(e.date), 'EEE d MMM'))}{e.time && ` ${e.time.slice(0, 5)}`}</span>}
               <Avatar id={e.assignee} />
             </span>

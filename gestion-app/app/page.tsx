@@ -7,7 +7,8 @@ import { insert, update, useTable } from '@/lib/store'
 import { dueLabel, fmt, iso, today } from '@/lib/dates'
 import { AutoText, Empty, useCanEdit, useOpen } from '@/components/ui'
 import { Calendar } from '@/components/calendar'
-import { EventDialog, COLORS } from '@/components/event-dialog'
+import { COLORS, Dot, NEUTRAL } from '@/components/color'
+import { EventDialog } from '@/components/event-dialog'
 import { CheckButton, setTask, TaskDrawer } from '@/components/task-drawer'
 import { TaskDialog } from '@/components/task-dialog'
 import { useMe } from '@/components/session'
@@ -91,6 +92,7 @@ function DayTasks({ onOpen }: { onOpen: (id: string) => void }) {
             <li key={t.id} className={done ? 'done' : ''}>
               <CheckButton done={done} disabled={!canEdit} label={`Completar ${t.title}`} onChange={(v) => setTask(t.id, { status: v ? 'completada' : 'pendiente' })} />
               <button className="line" onClick={() => onOpen(t.id)}>{t.title}</button>
+              {t.color !== NEUTRAL && <Dot color={t.color} />}
               {!done && t.due_date! < now && <span className="when late">{dueLabel(t.due_date!)}</span>}
             </li>
           )

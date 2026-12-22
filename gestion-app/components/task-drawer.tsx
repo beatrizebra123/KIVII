@@ -8,6 +8,7 @@ import { AutoText, Dialog, Field, PersonSelect, Select, useCanEdit, useName } fr
 import { Attachments } from './files'
 import { Comments } from './comments'
 import { CategorySelect } from './categories'
+import { ColorPicker } from './color'
 import { confirmar } from './feedback'
 import { fmt } from '@/lib/dates'
 
@@ -57,6 +58,7 @@ export function TaskDrawer({ task, onClose }: { task: Task; onClose: () => void 
         <Field label="Fecha"><input type="date" value={task.due_date ?? ''} disabled={!canEdit} onChange={(e) => set({ due_date: e.target.value || null })} /></Field>
         <Field label="Categoría"><CategorySelect kind="tarea" value={task.category_id} disabled={!canEdit} onChange={(category_id) => set({ category_id })} /></Field>
       </div>
+      <ColorPicker value={task.color} disabled={!canEdit} onChange={(color) => set({ color })} />
       <section className="block">
         <h3>Subtareas {subtasks.length > 0 && <small>{subtasks.filter((s) => s.done).length} de {subtasks.length}</small>}</h3>
         <ul className="subtasks">
@@ -74,7 +76,7 @@ export function TaskDrawer({ task, onClose }: { task: Task; onClose: () => void 
           </form>
         )}
       </section>
-      <Attachments owner={{ task_id: task.id }} files={files} />
+      <Attachments gallery owner={{ task_id: task.id }} files={files} />
       <Comments owner={{ task_id: task.id }} />
       <footer className="dialog-foot">
         <span className="muted small-text">Creada por {name(task.created_by)} el {fmt(task.created_at, "d 'de' MMMM")}</span>

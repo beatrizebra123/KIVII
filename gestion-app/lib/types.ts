@@ -6,7 +6,7 @@ export type TaskStatus = 'pendiente' | 'en_progreso' | 'completada'
 export type Priority = 'baja' | 'media' | 'alta'
 export type Task = {
   id: string; title: string; description: string; status: TaskStatus; priority: Priority
-  due_date: string | null; assignee: string | null; category_id: string | null
+  due_date: string | null; assignee: string | null; category_id: string | null; color: string
   created_by: string; completed_at: string | null; created_at: string; updated_at: string
 }
 export type Subtask = { id: string; task_id: string; title: string; done: boolean; created_at: string }

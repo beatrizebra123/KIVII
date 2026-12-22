@@ -1,22 +1,12 @@
 'use client'
 import { useState } from 'react'
-import { Check, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { insert, remove, update } from '@/lib/store'
 import { EVENT_KIND, type CalEvent } from '@/lib/types'
 import { AutoText, Dialog, Field, PersonSelect, Select, useCanEdit } from './ui'
+import { COLORS, ColorPicker } from './color'
 import { useMe } from './session'
 import { confirmar } from './feedback'
-
-export const COLORS = ['#CCFF00', '#311A16', '#FFB74A', '#FF7A59', '#F5A3C7', '#8AB6FF', '#7ED6B2', '#D9D2CC']
-
-/** Texto legible sobre cualquier color elegido. */
-export function inkOn(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.24 ? '#311A16' : '#FFFFFF'
-}
 
 const blank = (date: string, me: string): CalEvent => {
   const now = new Date().toISOString()
@@ -53,15 +43,7 @@ export function EventDialog({ event, date, onClose }: { event?: CalEvent; date?:
           <Field label="Fecha"><input type="date" required value={e.date} disabled={!canEdit} onChange={(ev) => { if (ev.target.value || !event) set({ date: ev.target.value }) }} /></Field>
           <Field label="Hora (opcional)"><input type="time" value={e.time?.slice(0, 5) ?? ''} disabled={!canEdit} onChange={(ev) => set({ time: ev.target.value || null })} /></Field>
         </div>
-        <fieldset className="colors" disabled={!canEdit}>
-          <legend>Color</legend>
-          {COLORS.map((c) => (
-            <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={e.color.toUpperCase() === c} style={{ background: c, color: inkOn(c) }} onClick={() => set({ color: c })}>
-              {e.color.toUpperCase() === c && <Check size={14} strokeWidth={3} />}
-            </button>
-          ))}
-          <label className="custom-color">Otro <input type="color" value={e.color} onChange={(ev) => set({ color: ev.target.value })} /></label>
-        </fieldset>
+        <ColorPicker value={e.color} disabled={!canEdit} onChange={(color) => set({ color })} />
         {event && (
           <label className="check"><input type="checkbox" checked={e.completed} disabled={!canEdit} onChange={(ev) => set({ completed: ev.target.checked })} /> Completado</label>
         )}
