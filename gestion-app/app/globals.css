@@ -126,8 +126,10 @@ input.title-input { border-width: 0 0 1px; border-radius: 0; padding-inline: 0; 
 .idea-note:last-child { border: 0; }
 .idea-note { border-bottom: 1px solid var(--line); padding: 5px 0 9px; }
 .idea-note .line { display: block; width: 100%; min-height: 40px; }
+.excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 3px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.btn.pink { background: #FFF2F7; border-color: #F3D3DF; }
 .idea-note .row { justify-content: space-between; font-size: 12.5px; }
-.to-task { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; color: var(--muted); font-weight: 500; }
+.to-task { font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; color: var(--muted); font-weight: 500; }
 .to-task:hover { color: var(--brown); text-decoration: underline; text-underline-offset: 3px; }
 .btn.fit { justify-self: start; }
 .quick { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); color: var(--muted); }

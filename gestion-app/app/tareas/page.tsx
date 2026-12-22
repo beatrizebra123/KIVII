@@ -1,14 +1,16 @@
 'use client'
 import { useState } from 'react'
-import { ListChecks, MessageSquare, Paperclip, Plus, SlidersHorizontal } from 'lucide-react'
+import { Image as ImageIcon, Lightbulb, ListChecks, MessageSquare, Paperclip, Plus, SlidersHorizontal } from 'lucide-react'
 import { insert, useTable } from '@/lib/store'
 import { PRIORITY, type Task } from '@/lib/types'
 import { dueLabel, today } from '@/lib/dates'
-import { Empty, Person, Segmented, Select, useCanEdit, useName, useOpen } from '@/components/ui'
+import { Dialog, Empty, Person, Segmented, Select, useCanEdit, useName, useOpen } from '@/components/ui'
 import { CategoryManager, useCategories, useIdeaCategory, useTodos } from '@/components/categories'
 import { CheckButton, setTask, TaskDrawer } from '@/components/task-drawer'
 import { Dot, NEUTRAL } from '@/components/color'
 import { isFromOther } from '@/components/task-line'
+import { Preview } from '@/components/files'
+import { fileKind } from '@/lib/files'
 import { useMe } from '@/components/session'
 import { TaskDialog } from '@/components/task-dialog'
 
@@ -24,6 +26,7 @@ export default function Tasks() {
   const [category, setCategory] = useState('')
   const [managing, setManaging] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [noting, setNoting] = useState(false)
   const [converting, setConverting] = useState<Task | null>(null)
   const [open, setOpen] = useOpen()
   const current = tasks.find((t) => t.id === open)
@@ -50,6 +53,7 @@ export default function Tasks() {
         {canEdit && (
           <div className="row">
             <button className="btn" onClick={() => setManaging(true)}><SlidersHorizontal size={15} /> Categorías</button>
+            {ideaCategory && <button className="btn pink" onClick={() => setNoting(true)}><Lightbulb size={16} /> Nueva idea</button>}
             <button className="btn primary" onClick={() => setCreating(true)}><Plus size={16} /> Nueva tarea</button>
           </div>
         )}
@@ -85,6 +89,7 @@ export default function Tasks() {
           preset={{ assignee: person || me.id, category_id: category || null }}
           onClose={() => setCreating(false)} />
       )}
+      {noting && ideaCategory && <TaskDialog asIdea preset={{ category_id: ideaCategory }} onClose={() => setNoting(false)} />}
       {converting && <TaskDialog key={converting.id} idea={converting} onClose={() => setConverting(null)} />}
       {managing && <CategoryManager kind="tarea" onClose={() => setManaging(false)} />}
     </>
@@ -117,16 +122,34 @@ function IdeaColumn({ id, name, list, onOpen, onConvert }: {
       )}
       <ul>
         {list.map((t) => (
-          <li key={t.id} className="idea-note">
-            <button className="line" onClick={() => onOpen(t.id)}>{t.title}</button>
-            <div className="row">
-              <Person id={t.created_by} />
-              {canEdit && <button className="to-task" aria-label={`Convertir «${t.title}» en tarea`} onClick={() => onConvert(t)}><ListChecks size={14} /> Convertir en tarea</button>}
-            </div>
-          </li>
+          <IdeaNote key={t.id} idea={t} onOpen={() => onOpen(t.id)} onConvert={canEdit ? () => onConvert(t) : undefined} />
         ))}
       </ul>
     </section>
+  )
+}
+
+function IdeaNote({ idea, onOpen, onConvert }: { idea: Task; onOpen: () => void; onConvert?: () => void }) {
+  const photos = useTable('attachments').filter((a) => a.task_id === idea.id && fileKind(a) === 'image')
+  const [viewing, setViewing] = useState(false)
+  return (
+    <li className="idea-note">
+      <button className="line" onClick={onOpen}>{idea.title}{idea.description.trim() && <span className="excerpt">{idea.description}</span>}</button>
+      {photos.length > 0 && (
+        <button className="to-task" aria-label={`Abrir ${photos.length > 1 ? 'fotos' : 'foto'} de «${idea.title}»`} onClick={() => setViewing(true)}>
+          <ImageIcon size={14} /> {photos.length > 1 ? `Abrir fotos (${photos.length})` : 'Abrir foto'}
+        </button>
+      )}
+      <div className="row">
+        <Person id={idea.created_by} />
+        {onConvert && <button className="to-task" aria-label={`Convertir «${idea.title}» en tarea`} onClick={onConvert}><ListChecks size={14} /> Convertir en tarea</button>}
+      </div>
+      {viewing && (
+        <Dialog type="modal" title={idea.title} onClose={() => setViewing(false)}>
+          {photos.map((f) => <Preview key={f.id} file={f} />)}
+        </Dialog>
+      )}
+    </li>
   )
 }
 
