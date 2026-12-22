@@ -98,7 +98,6 @@ input.title-input { border-width: 0 0 1px; border-radius: 0; padding-inline: 0; 
 .goal h1 { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); margin-bottom: 8px; }
 .goal li { display: flex; align-items: center; gap: 16px; }
 .goal li.done { background: var(--done); border-radius: 8px; padding-inline: 10px; }
-.goal li.done textarea { text-decoration: line-through; text-decoration-thickness: 1px; }
 .goal textarea, .goal input { font-size: 27px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
 .goal textarea.auto { margin: 0; width: 100%; }
 .goal input { border: 0; padding: 6px 0; font-weight: 500; }
@@ -108,7 +107,6 @@ input.title-input { border-width: 0 0 1px; border-radius: 0; padding-inline: 0; 
 .day-list h2 a:hover { color: var(--brown); text-decoration: underline; text-underline-offset: 3px; }
 .lines li { display: flex; align-items: center; gap: 12px; min-height: 50px; border-bottom: 1px solid var(--line); padding-inline: 8px; }
 .lines li.done { background: var(--done); }
-.lines li.done .line { text-decoration: line-through; text-decoration-thickness: 1px; }
 .line { flex: 1; min-width: 0; min-height: 48px; padding: 8px 0; font-weight: 500; overflow-wrap: anywhere; }
 .when { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .late { color: var(--alert) !important; font-weight: 600; }
@@ -128,7 +126,6 @@ button.quick:hover { color: var(--brown); border-color: var(--brown); }
 .task.done { background: var(--done); }
 .task-open { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px 18px; min-height: 54px; }
 .task-title { font-weight: 500; overflow-wrap: anywhere; display: flex; align-items: center; gap: 10px; }
-.done .task-title { text-decoration: line-through; text-decoration-thickness: 1px; }
 .task-meta { display: flex; align-items: center; gap: 13px; font-size: 12.5px; color: var(--muted); flex: none; white-space: nowrap; }
 .done .task-meta { color: var(--brown); }
 .task-meta > span:not(.avatar) { display: inline-flex; align-items: center; gap: 4px; }
@@ -140,7 +137,6 @@ button.quick:hover { color: var(--brown); border-color: var(--brown); }
 .tick[aria-checked=true] { background: var(--green); border-color: var(--brown); }
 .subtasks li { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); padding: 5px 8px; margin-inline: -8px; }
 .subtasks li.done { background: var(--done); }
-.subtasks li.done textarea { text-decoration: line-through; }
 
 /* Ideas */
 .page-drop { min-height: calc(100dvh - 140px); border-radius: var(--radius); outline: 2px dashed transparent; outline-offset: 14px; }
@@ -250,8 +246,7 @@ button.quick:hover { color: var(--brown); border-color: var(--brown); }
 .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip svg { flex: none; }
 .semana .chip span { white-space: normal; overflow-wrap: anywhere; }
-.chip.completed span { text-decoration: line-through; }
-.chip.completed { opacity: .6; }
+.chip.completed { background: var(--green) !important; color: var(--brown) !important; }
 .chip.ghost { opacity: .3; }
 .colors { border: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
 .colors legend { font-size: 12.5px; font-weight: 500; color: var(--muted); margin-bottom: 7px; }
