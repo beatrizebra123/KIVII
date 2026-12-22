@@ -12,6 +12,7 @@ import { EventDialog } from '@/components/event-dialog'
 import { CheckButton, TaskDrawer } from '@/components/task-drawer'
 import { TaskLine } from '@/components/task-line'
 import { TaskDialog } from '@/components/task-dialog'
+import { useTodos } from '@/components/categories'
 import { useMe } from '@/components/session'
 
 export default function Home() {
@@ -75,7 +76,7 @@ function DayTasks({ onOpen }: { onOpen: (id: string) => void }) {
   const canEdit = useCanEdit()
   const [creating, setCreating] = useState(false)
   const now = today()
-  const tasks = useTable('tasks')
+  const tasks = useTodos()
     .filter((t) => (t.status === 'completada'
       ? !!t.due_date && t.due_date <= now && (t.due_date === now || (!!t.completed_at && iso(new Date(t.completed_at)) === now))
       : !!t.due_date && t.due_date <= now))

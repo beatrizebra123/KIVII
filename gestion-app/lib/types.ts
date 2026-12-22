@@ -1,6 +1,6 @@
 export type Role = 'admin' | 'miembro' | 'lector'
 export type Profile = { id: string; name: string; role: Role; active: boolean; created_at: string }
-export type Category = { id: string; kind: 'tarea' | 'idea'; name: string; created_at: string }
+export type Category = { id: string; kind: 'tarea' | 'idea'; name: string; is_idea: boolean; created_at: string }
 
 export type TaskStatus = 'pendiente' | 'en_progreso' | 'completada'
 export type Priority = 'baja' | 'media' | 'alta'

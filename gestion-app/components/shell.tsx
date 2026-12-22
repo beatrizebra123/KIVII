@@ -2,14 +2,14 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Suspense, type ReactNode } from 'react'
-import { FileText, Home, Lightbulb, ListChecks, LogOut, Users } from 'lucide-react'
+import { FileText, Home, ListChecks, LogOut, Users } from 'lucide-react'
 import { Feedback } from './feedback'
 import { Logo, SessionGate, signOut, useMe } from './session'
 import { useFromOthers } from './task-line'
 import { SaveState } from './ui'
 
 const NAV = [
-  ['/', 'Inicio', Home], ['/tareas', 'Tareas', ListChecks], ['/ideas', 'Ideas', Lightbulb],
+  ['/', 'Inicio', Home], ['/tareas', 'Tareas', ListChecks],
   ['/documentos', 'Documentos', FileText], ['/equipo', 'Equipo', Users],
 ] as const
 

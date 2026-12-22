@@ -7,6 +7,7 @@ import { update, useTable } from '@/lib/store'
 import { EVENT_KIND, type CalEvent, type Task } from '@/lib/types'
 import { capital, day, fmt, iso, today } from '@/lib/dates'
 import { Empty, Person, Segmented, useCanEdit } from './ui'
+import { useTodos } from './categories'
 import { Dot, inkOn } from './color'
 import { EventDialog } from './event-dialog'
 import { CheckButton, setTask } from './task-drawer'
@@ -47,7 +48,7 @@ export function Calendar({ cursor, setCursor, setOpen }: {
 }) {
   const canEdit = useCanEdit()
   const narrow = useNarrow()
-  const events = [...useTable('events').map(fromEvent), ...useTable('tasks').filter((t) => t.due_date).map(fromTask)].sort(order)
+  const events = [...useTable('events').map(fromEvent), ...useTodos().filter((t) => t.due_date).map(fromTask)].sort(order)
   const [view, setView] = useState<View>('mes')
   const [selected, setSelected] = useState(today)
   const [creating, setCreating] = useState<string | null>(null)

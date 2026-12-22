@@ -119,6 +119,15 @@ input.title-input { border-width: 0 0 1px; border-radius: 0; padding-inline: 0; 
 .column .task-open { flex-direction: column; align-items: flex-start; justify-content: flex-start; min-height: 24px; gap: 7px; padding: 0; }
 .column .task-meta { flex-wrap: wrap; white-space: normal; gap: 5px 11px; }
 .column.inbox { background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 12px 6px; }
+.ideas-column { background: #FFF2F7; border: 1px solid #FBE3EC; border-radius: var(--radius); padding: 14px 12px 6px; }
+.ideas-column .quick, .idea-note { border-color: #F3D3DF; }
+.idea-note:last-child { border: 0; }
+.idea-note { border-bottom: 1px solid var(--line); padding: 5px 0 9px; }
+.idea-note .line { display: block; width: 100%; min-height: 40px; }
+.idea-note .row { justify-content: space-between; font-size: 12.5px; }
+.to-task { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; color: var(--muted); font-weight: 500; }
+.to-task:hover { color: var(--brown); text-decoration: underline; text-underline-offset: 3px; }
+.btn.fit { justify-self: start; }
 .inbox .lines li { padding-inline: 0; }
 .inbox .lines li:last-child { border: 0; }
 .quick { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); color: var(--muted); }

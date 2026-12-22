@@ -1,14 +1,15 @@
 'use client'
 import { useState } from 'react'
-import { MessageSquare, Paperclip, Plus, SlidersHorizontal } from 'lucide-react'
-import { useTable } from '@/lib/store'
+import { ListChecks, MessageSquare, Paperclip, Plus, SlidersHorizontal } from 'lucide-react'
+import { insert, useTable } from '@/lib/store'
 import { PRIORITY, type Task } from '@/lib/types'
 import { dueLabel, today } from '@/lib/dates'
 import { Empty, Person, Segmented, Select, useCanEdit, useName, useOpen } from '@/components/ui'
-import { CategoryManager, useCategories } from '@/components/categories'
+import { CategoryManager, useCategories, useIdeaCategory, useTodos } from '@/components/categories'
 import { CheckButton, setTask, TaskDrawer } from '@/components/task-drawer'
 import { Dot, NEUTRAL } from '@/components/color'
 import { TaskLine, useFromOthers } from '@/components/task-line'
+import { useMe } from '@/components/session'
 import { TaskDialog } from '@/components/task-dialog'
 
 const RANK = { alta: 0, media: 1, baja: 2 }
@@ -22,13 +23,18 @@ export default function Tasks() {
   const [category, setCategory] = useState('')
   const [managing, setManaging] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [converting, setConverting] = useState<Task | null>(null)
   const [open, setOpen] = useOpen()
   const current = tasks.find((t) => t.id === open)
   const name = useName()
   const fromOthers = useFromOthers()
   const senders = [...new Set(fromOthers.map((t) => t.created_by))]
 
-  const shown = tasks
+  const ideaCategory = useIdeaCategory()
+  const ideas = tasks
+    .filter((t) => t.category_id === ideaCategory && (!person || t.created_by === person))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const shown = useTodos()
     .filter((t) => (!person || t.assignee === person) && (!category || t.category_id === category))
     .sort((a, b) =>
       Number(a.status === 'completada') - Number(b.status === 'completada')
@@ -38,7 +44,7 @@ export default function Tasks() {
       || a.created_at.localeCompare(b.created_at))
   const known = new Set(categories.map((c) => c.id))
   const groups = [
-    ...categories.map((c) => ({ id: c.id, name: c.name, list: shown.filter((t) => t.category_id === c.id) })),
+    ...categories.filter((c) => !c.is_idea).map((c) => ({ id: c.id, name: c.name, list: shown.filter((t) => t.category_id === c.id) })),
     { id: '', name: 'Sin categoría', list: shown.filter((t) => !t.category_id || !known.has(t.category_id)) },
   ].filter((g) => (g.id ? !category || g.id === category : g.list.length))
 
@@ -65,6 +71,9 @@ export default function Tasks() {
             </ul>
           </section>
         ))}
+        {ideaCategory && (!category || category === ideaCategory) && (
+          <IdeaColumn id={ideaCategory} name={categories.find((c) => c.is_idea)!.name} list={ideas} onOpen={setOpen} onConvert={setConverting} />
+        )}
         {groups.map((g) => (
           <section key={g.id} className={`column ${g.list.length ? '' : 'vacant'}`} aria-label={g.name}>
             <h2>{g.name} <small>{g.list.length}</small></h2>
@@ -72,15 +81,55 @@ export default function Tasks() {
           </section>
         ))}
       </div>
-      {!shown.length && <Empty>{tasks.length ? 'No hay tareas con estos filtros.' : 'Todavía no hay tareas.'}</Empty>}
+      {!shown.length && category !== ideaCategory && <Empty>{tasks.length ? 'No hay tareas con estos filtros.' : 'Todavía no hay tareas.'}</Empty>}
       {current && <TaskDrawer key={current.id} task={current} onClose={() => setOpen(null)} />}
       {creating && (
         <TaskDialog
           preset={{ assignee: person || null, category_id: category || null }}
           onClose={() => setCreating(false)} />
       )}
+      {converting && <TaskDialog key={converting.id} idea={converting} onClose={() => setConverting(null)} />}
       {managing && <CategoryManager kind="tarea" onClose={() => setManaging(false)} />}
     </>
+  )
+}
+
+/** Ideas sueltas: se apuntan con solo el título y no llevan check hasta que alguien las convierte en tarea. */
+function IdeaColumn({ id, name, list, onOpen, onConvert }: {
+  id: string; name: string; list: Task[]; onOpen: (id: string) => void; onConvert: (t: Task) => void
+}) {
+  const me = useMe()
+  const canEdit = useCanEdit()
+  const [title, setTitle] = useState('')
+  const add = () => {
+    if (!title.trim()) return
+    const now = new Date().toISOString()
+    void insert('tasks', {
+      id: crypto.randomUUID(), title: title.trim(), description: '', status: 'pendiente', priority: 'media', due_date: null, assignee: null,
+      category_id: id, color: NEUTRAL, created_by: me.id, completed_at: null, created_at: now, updated_at: now,
+    })
+    setTitle('')
+  }
+  return (
+    <section className="column ideas-column" aria-label={name}>
+      <h2>{name} <small>{list.length}</small></h2>
+      {canEdit && (
+        <form className="quick" onSubmit={(e) => { e.preventDefault(); add() }}>
+          <Plus size={16} /><input placeholder="Apunta una idea" aria-label="Nueva idea" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </form>
+      )}
+      <ul>
+        {list.map((t) => (
+          <li key={t.id} className="idea-note">
+            <button className="line" onClick={() => onOpen(t.id)}>{t.title}</button>
+            <div className="row">
+              <Person id={t.created_by} />
+              {canEdit && <button className="to-task" aria-label={`Convertir «${t.title}» en tarea`} onClick={() => onConvert(t)}><ListChecks size={14} /> Convertir en tarea</button>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

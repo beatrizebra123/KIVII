@@ -1,8 +1,8 @@
 'use client'
-import { useTable } from '@/lib/store'
 import type { Task } from '@/lib/types'
 import { dueLabel, today } from '@/lib/dates'
 import { useCanEdit } from './ui'
+import { useTodos } from './categories'
 import { Dot, NEUTRAL } from './color'
 import { CheckButton, setTask } from './task-drawer'
 import { useMe } from './session'
@@ -25,7 +25,7 @@ export function TaskLine({ task: t, onOpen, showDate = false }: { task: Task; on
 /** Lo pendiente que otra persona ha creado para quien ha entrado, primero lo que vence antes. */
 export function useFromOthers(): Task[] {
   const me = useMe()
-  return useTable('tasks')
+  return useTodos()
     .filter((t) => t.assignee === me.id && t.created_by !== me.id && t.status !== 'completada')
     .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || a.created_at.localeCompare(b.created_at))
 }

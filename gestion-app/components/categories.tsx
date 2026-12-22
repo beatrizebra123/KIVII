@@ -2,17 +2,26 @@
 import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { insert, remove, update, useTable } from '@/lib/store'
-import type { Category } from '@/lib/types'
+import type { Category, Task } from '@/lib/types'
 import { AutoText, Dialog, Select } from './ui'
 import { confirmar } from './feedback'
 
 export const useCategories = (kind: Category['kind']) =>
-  useTable('categories').filter((c) => c.kind === kind).sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  useTable('categories').filter((c) => c.kind === kind).sort((a, b) => Number(b.is_idea) - Number(a.is_idea) || a.name.localeCompare(b.name, 'es'))
 
-export function CategorySelect({ kind, value, onChange, disabled }: {
-  kind: Category['kind']; value: string | null; onChange: (v: string | null) => void; disabled?: boolean
+/** La categoría de tareas donde solo se apuntan ideas: sin check, fecha ni responsable hasta convertirlas. */
+export const useIdeaCategory = () => useTable('categories').find((c) => c.is_idea)?.id
+
+/** Las tareas de verdad, sin las ideas apuntadas. */
+export function useTodos(): Task[] {
+  const idea = useIdeaCategory()
+  return useTable('tasks').filter((t) => !idea || t.category_id !== idea)
+}
+
+export function CategorySelect({ kind, value, onChange, disabled, withIdea = true }: {
+  kind: Category['kind']; value: string | null; onChange: (v: string | null) => void; disabled?: boolean; withIdea?: boolean
 }) {
-  const list = useCategories(kind)
+  const list = useCategories(kind).filter((c) => withIdea || !c.is_idea)
   return (
     <Select value={value ?? ''} disabled={disabled} onChange={(v) => onChange(v || null)}
       options={[['', 'Sin categoría'], ...list.map((c): [string, string] => [c.id, c.name])]} />
@@ -24,7 +33,7 @@ export function CategoryManager({ kind, onClose }: { kind: Category['kind']; onC
   const [name, setName] = useState('')
   const add = () => {
     if (!name.trim()) return
-    void insert('categories', { id: crypto.randomUUID(), kind, name: name.trim(), created_at: new Date().toISOString() })
+    void insert('categories', { id: crypto.randomUUID(), kind, name: name.trim(), is_idea: false, created_at: new Date().toISOString() })
     setName('')
   }
   const del = async (c: Category) => {
@@ -36,7 +45,7 @@ export function CategoryManager({ kind, onClose }: { kind: Category['kind']; onC
         {list.map((c) => (
           <li key={c.id}>
             <AutoText value={c.name} required maxLength={60} aria-label="Nombre de la categoría" onSave={(v) => void update('categories', c.id, { name: v.trim() })} />
-            <button className="icon-btn" aria-label={`Eliminar ${c.name}`} onClick={() => void del(c)}><Trash2 size={15} /></button>
+            {!c.is_idea && <button className="icon-btn" aria-label={`Eliminar ${c.name}`} onClick={() => void del(c)}><Trash2 size={15} /></button>}
           </li>
         ))}
       </ul>

@@ -117,7 +117,7 @@ await t('tareas: detalle, subtareas, comentario y archivo', async () => {
   await d.getByLabel('Responsable').selectOption({ label: 'Alex Dev' })
   await d.getByLabel('Prioridad').selectOption('alta')
   await d.getByLabel('Estado').selectOption('en_progreso')
-  await d.getByLabel('Categoría').selectOption({ label: 'Producto' })
+  await d.getByLabel('Categoría').selectOption({ label: 'Development' })
   await d.getByLabel('Fecha').fill(inDays(3))
   for (const s of ['Invitar a diez autónomos', 'Escribir la encuesta']) { await d.getByLabel('Añadir subtarea').fill(s); await bea.keyboard.press('Enter') }
   await d.getByRole('checkbox', { name: 'Invitar a diez autónomos' }).click()
@@ -146,15 +146,15 @@ await t('tareas: completar pone la fila en verde en ambos; filtros', async () =>
   await f.getByRole('button', { name: 'Alex Dev' }).click(); assert.equal(await bea.locator('.task').count(), 1)
   await f.getByRole('button', { name: 'Bea' }).click(); assert.equal(await bea.locator('.task').count(), 0)
   await f.getByRole('button', { name: 'Todas' }).click(); assert.equal(await bea.locator('.task').count(), 3)
-  await bea.getByLabel('Categoría', { exact: true }).selectOption({ label: 'Producto' }); assert.equal(await bea.locator('.task').count(), 1)
+  await bea.getByLabel('Categoría', { exact: true }).selectOption({ label: 'Development' }); assert.equal(await bea.locator('.task').count(), 1)
   await bea.getByLabel('Categoría', { exact: true }).selectOption('')
 })
 await t('tareas: lo que pone otra persona sale en una columna aparte y en el menú', async () => {
   const inbox = dev.getByRole('region', { name: 'De Bea, para revisar' })
   await inbox.getByText('Preparar la beta').waitFor()
   assert.equal(await bea.locator('.inbox').count(), 0)
-  assert.deepEqual((await bea.locator('.column > h2').allInnerTexts()).map((x) => x.replace(/\s*\d+$/, '')).sort(), ['Administración', 'Diseño', 'Marketing', 'Producto', 'Sin categoría'])
-  await bea.getByRole('region', { name: 'Producto' }).getByText('Alex Dev').waitFor()
+  assert.deepEqual((await bea.locator('.column > h2').allInnerTexts()).map((x) => x.replace(/\s*\d+$/, '')).sort(), ['Administración', 'Development', 'Diseño', 'IDEA', 'Marketing', 'Sin categoría'])
+  await bea.getByRole('region', { name: 'Development' }).getByText('Alex Dev').waitFor()
   await dev.getByRole('link', { name: 'Tareas, 1 para revisar' }).waitFor()
   await newTask(dev, 'Mandar las capturas', async (d) => { await d.getByLabel('Responsable').selectOption({ label: 'Bea' }); await d.getByLabel('Fecha').fill(inDays(1)) })
   const mine = bea.getByRole('region', { name: 'De Alex Dev, para revisar' })
@@ -167,6 +167,37 @@ await t('tareas: lo que pone otra persona sale en una columna aparte y en el men
   await bea.getByRole('dialog').getByRole('button', { name: 'Eliminar', exact: true }).click()
   await bea.getByRole('dialog', { name: '' }).getByRole('button', { name: 'Eliminar' }).last().click()
   await dev.getByText('Mandar las capturas').waitFor({ state: 'detached' })
+})
+await t('IDEA: apuntar sin check y convertir en tarea', async () => {
+  const col = (p) => p.getByRole('region', { name: 'IDEA' })
+  for (const x of ['Vídeo con un fontanero', 'Pegatinas para furgonetas']) { await bea.getByLabel('Nueva idea').fill(x); await bea.keyboard.press('Enter') }
+  await col(dev).getByText('Vídeo con un fontanero').waitFor()
+  assert.equal(await col(bea).getByRole('checkbox').count(), 0)
+  assert.equal(await bea.getByRole('link', { name: 'Ideas' }).count(), 0)
+  await col(bea).getByText('Pegatinas para furgonetas').click()
+  const d = bea.getByRole('dialog')
+  await d.getByLabel('Descripción').fill('Con el logo grande.'); assert.equal(await d.getByRole('checkbox').count(), 0)
+  assert.equal(await d.getByText('Subtareas').count(), 0); await snap(bea, '31-idea-abierta')
+  await bea.keyboard.press('Escape'); await saved(bea); await snap(bea, '32-idea-columna')
+  await dev.getByRole('button', { name: 'Convertir «Vídeo con un fontanero» en tarea' }).click()
+  const c = dev.getByRole('dialog', { name: 'Convertir en tarea' })
+  assert.equal(await c.getByLabel('Título').inputValue(), 'Vídeo con un fontanero')
+  assert.equal(await c.getByLabel('Categoría').locator('option', { hasText: 'IDEA' }).count(), 0)
+  await c.getByLabel('Categoría').selectOption({ label: 'Marketing' }); await c.getByLabel('Responsable').selectOption({ label: 'Alex Dev' }); await c.getByLabel('Fecha').fill(inDays(2))
+  await snap(dev, '33-convertir-movil'); await c.getByRole('button', { name: 'Convertir', exact: true }).click()
+  await bea.getByRole('region', { name: 'Marketing' }).getByRole('checkbox', { name: 'Completar Vídeo con un fontanero' }).waitFor()
+  assert.equal(await col(bea).getByText('Vídeo con un fontanero').count(), 0)
+  await snap(dev, '34-idea-movil')
+  // Se puede renombrar, pero no borrar, y sigue funcionando igual.
+  await bea.getByRole('button', { name: 'Categorías' }).click()
+  assert.equal(await bea.getByRole('button', { name: 'Eliminar IDEA' }).count(), 0)
+  await bea.keyboard.press('Escape')
+  for (const x of ['Vídeo con un fontanero', 'Pegatinas para furgonetas']) {
+    await bea.locator('.column:not(.inbox)').getByText(x).click()
+    await bea.getByRole('dialog').getByRole('button', { name: 'Eliminar', exact: true }).click()
+    await bea.getByRole('dialog', { name: '' }).getByRole('button', { name: 'Eliminar' }).last().click()
+    await dev.locator('.column').getByText(x).first().waitFor({ state: 'detached' })
+  }
 })
 await t('categorías: crear y renombrar', async () => {
   await bea.getByRole('button', { name: 'Categorías' }).click()
@@ -185,7 +216,7 @@ await t('eliminar tarea pide confirmación', async () => {
   await dev.getByText('Revisar textos legales').waitFor({ state: 'detached' })
 })
 await t('ideas: soltar imagen crea tarjeta; enlace, estado y comentario', async () => {
-  await nav(bea, 'Ideas'); await nav(dev, 'Ideas')
+  await bea.goto(`${BASE}/ideas/`); await dev.goto(`${BASE}/ideas/`)
   await dropFiles(bea, '.page-drop', ['moodboard.png'])
   const d = bea.getByRole('dialog')
   await d.getByLabel('Título').fill('Nueva pantalla de facturas')
@@ -368,7 +399,7 @@ await t('recargar conserva los datos y la sesión', async () => {
   for (const x of ['Responder a la imprenta', 'Lanzar la beta']) await bea.getByText(x).first().waitFor()
   await snap(bea, '18-inicio'); await nav(dev, 'Inicio'); await snap(dev, '19-inicio-movil')
   await bea.setViewportSize({ width: 820, height: 1100 }); await snap(bea, '20-inicio-tablet')
-  for (const p of ['Tareas', 'Ideas', 'Documentos', 'Equipo', 'Inicio']) for (const w of [bea, dev]) {
+  for (const p of ['Tareas', 'Documentos', 'Equipo', 'Inicio']) for (const w of [bea, dev]) {
     await nav(w, p); await w.waitForTimeout(150)
     assert.ok(await w.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `desborda a lo ancho: ${p}`)
   }
