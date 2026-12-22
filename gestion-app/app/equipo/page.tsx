@@ -4,7 +4,7 @@ import { KeyRound, Plus } from 'lucide-react'
 import { update, useTable } from '@/lib/store'
 import { acceso, startSession, type Tokens } from '@/lib/supabase'
 import { ROLE, type Profile, type Role } from '@/lib/types'
-import { AutoText, Avatar, Dialog, Field, Select } from '@/components/ui'
+import { AutoText, Dialog, Field, Select } from '@/components/ui'
 import { useMe } from '@/components/session'
 import { toast } from '@/components/feedback'
 
@@ -22,7 +22,6 @@ export default function Team() {
       <ul className="team">
         {people.map((p) => (
           <li key={p.id} className={p.active ? '' : 'inactive'}>
-            <Avatar id={p.id} />
             <div className="grow">
               {admin ? <AutoText value={p.name} required maxLength={60} aria-label="Nombre" onSave={(v) => void update('profiles', p.id, { name: v.trim() })} /> : <span>{p.name}</span>}
               {p.id === me.id && <small className="muted">Tú</small>}

@@ -5,7 +5,7 @@ import { insert, remove, rows, update, useTable } from '@/lib/store'
 import { attach, fileKind, removeFiles } from '@/lib/files'
 import { IDEA_STATUS, type Idea, type IdeaStatus } from '@/lib/types'
 import { fmt } from '@/lib/dates'
-import { AutoText, Avatar, Dialog, Empty, Field, Segmented, Select, useCanEdit, useFileDrop, useName, useOpen } from '@/components/ui'
+import { AutoText, Dialog, Empty, Field, Person, Segmented, Select, useCanEdit, useFileDrop, useName, useOpen } from '@/components/ui'
 import { CategoryManager, CategorySelect, useCategories } from '@/components/categories'
 import { Attachments, Thumb } from '@/components/files'
 import { Comments } from '@/components/comments'
@@ -90,7 +90,7 @@ function IdeaCard({ idea, onOpen }: { idea: Idea; onOpen: () => void }) {
             {comments > 0 && <span><MessageSquare size={13} /> {comments}</span>}
             {files.length > 0 && <span><Paperclip size={13} /> {files.length}</span>}
             {links > 0 && <span><LinkIcon size={13} /> {links}</span>}
-            <Avatar id={idea.created_by} />
+            <Person id={idea.created_by} />
           </span>
         </span>
       </button>

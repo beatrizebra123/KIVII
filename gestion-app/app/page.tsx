@@ -4,12 +4,13 @@ import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import { endOfMonth } from 'date-fns'
 import { insert, update, useTable } from '@/lib/store'
-import { dueLabel, fmt, iso, today } from '@/lib/dates'
+import { fmt, iso, today } from '@/lib/dates'
 import { AutoText, Empty, useCanEdit, useOpen } from '@/components/ui'
 import { Calendar } from '@/components/calendar'
-import { COLORS, Dot, NEUTRAL } from '@/components/color'
+import { COLORS } from '@/components/color'
 import { EventDialog } from '@/components/event-dialog'
-import { CheckButton, setTask, TaskDrawer } from '@/components/task-drawer'
+import { CheckButton, TaskDrawer } from '@/components/task-drawer'
+import { TaskLine } from '@/components/task-line'
 import { TaskDialog } from '@/components/task-dialog'
 import { useMe } from '@/components/session'
 
@@ -86,17 +87,7 @@ function DayTasks({ onOpen }: { onOpen: (id: string) => void }) {
       {canEdit && <button className="quick" onClick={() => setCreating(true)}><Plus size={16} /> Nueva tarea</button>}
       {!tasks.length && <Empty>Nada para hoy.</Empty>}
       <ul className="lines">
-        {tasks.map((t) => {
-          const done = t.status === 'completada'
-          return (
-            <li key={t.id} className={done ? 'done' : ''}>
-              <CheckButton done={done} disabled={!canEdit} label={`Completar ${t.title}`} onChange={(v) => setTask(t.id, { status: v ? 'completada' : 'pendiente' })} />
-              <button className="line" onClick={() => onOpen(t.id)}>{t.title}</button>
-              {t.color !== NEUTRAL && <Dot color={t.color} />}
-              {!done && t.due_date! < now && <span className="when late">{dueLabel(t.due_date!)}</span>}
-            </li>
-          )
-        })}
+        {tasks.map((t) => <TaskLine key={t.id} task={t} onOpen={() => onOpen(t.id)} />)}
       </ul>
       {creating && <TaskDialog preset={{ due_date: now }} onClose={() => setCreating(false)} />}
     </section>

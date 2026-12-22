@@ -118,11 +118,10 @@ export function useName() {
   return (id: string | null | undefined) => profiles.find((p) => p.id === id)?.name ?? ''
 }
 
-export function Avatar({ id }: { id: string | null }) {
+/** Nombre completo, tal como está en Equipo. */
+export function Person({ id }: { id: string | null }) {
   const name = useName()(id)
-  if (!name) return null
-  const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
-  return <span className="avatar" title={name} aria-label={name}>{initials}</span>
+  return name ? <span className="person">{name}</span> : null
 }
 
 export function PersonSelect({ value, onChange, disabled }: {

@@ -5,7 +5,7 @@ import { insert, remove, useTable } from '@/lib/store'
 import { ago } from '@/lib/dates'
 import type { Owner } from '@/lib/files'
 import type { Comment } from '@/lib/types'
-import { Avatar, useCanEdit, useName } from './ui'
+import { useCanEdit, useName } from './ui'
 import { useMe } from './session'
 import { confirmar } from './feedback'
 
@@ -32,7 +32,6 @@ export function Comments({ owner }: { owner: Owner }) {
       <ul className="comments">
         {list.map((c) => (
           <li key={c.id}>
-            <Avatar id={c.created_by} />
             <div>
               <p className="comment-meta"><strong>{name(c.created_by)}</strong> <span>{ago(c.created_at)}</span>
                 {canEdit && (c.created_by === me.id || me.role === 'admin') && (

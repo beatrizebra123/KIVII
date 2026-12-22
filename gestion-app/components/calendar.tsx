@@ -6,7 +6,7 @@ import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { update, useTable } from '@/lib/store'
 import { EVENT_KIND, type CalEvent, type Task } from '@/lib/types'
 import { capital, day, fmt, iso, today } from '@/lib/dates'
-import { Avatar, Empty, Segmented, useCanEdit } from './ui'
+import { Empty, Person, Segmented, useCanEdit } from './ui'
 import { Dot, inkOn } from './color'
 import { EventDialog } from './event-dialog'
 import { CheckButton, setTask } from './task-drawer'
@@ -155,7 +155,7 @@ function Agenda({ events, onOpen, empty, hideDate = false }: { events: Item[]; o
             <span className="task-meta">
               <span>{e.label}</span>
               {(!hideDate || e.time) && <span>{hideDate ? '' : capital(fmt(day(e.date), 'EEE d MMM'))}{e.time && ` ${e.time.slice(0, 5)}`}</span>}
-              <Avatar id={e.assignee} />
+              <Person id={e.assignee} />
             </span>
           </button>
         </li>
