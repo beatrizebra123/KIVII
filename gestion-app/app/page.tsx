@@ -73,6 +73,7 @@ function MonthGoal({ month }: { month: Date }) {
 
 /** Lo que vence hoy, lo atrasado y lo que se ha completado hoy. */
 function DayTasks({ onOpen }: { onOpen: (id: string) => void }) {
+  const me = useMe()
   const canEdit = useCanEdit()
   const [creating, setCreating] = useState(false)
   const now = today()
@@ -90,7 +91,7 @@ function DayTasks({ onOpen }: { onOpen: (id: string) => void }) {
       <ul className="lines">
         {tasks.map((t) => <TaskLine key={t.id} task={t} onOpen={() => onOpen(t.id)} />)}
       </ul>
-      {creating && <TaskDialog preset={{ due_date: now }} onClose={() => setCreating(false)} />}
+      {creating && <TaskDialog preset={{ due_date: now, assignee: me.id }} onClose={() => setCreating(false)} />}
     </section>
   )
 }

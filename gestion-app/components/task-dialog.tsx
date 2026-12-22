@@ -19,7 +19,7 @@ export function TaskDialog({ preset, idea, onClose }: { preset?: Partial<Task>; 
     const now = new Date().toISOString()
     return {
       id: crypto.randomUUID(), title: '', description: '', status: 'pendiente', priority: 'media', due_date: null, assignee: null,
-      category_id: null, color: NEUTRAL, created_by: me.id, completed_at: null, created_at: now, updated_at: now, ...idea, ...(idea && { status: 'pendiente' as const, category_id: null }), ...preset,
+      category_id: null, color: NEUTRAL, created_by: me.id, completed_at: null, created_at: now, updated_at: now, ...idea, ...(idea && { status: 'pendiente' as const, category_id: null, assignee: idea.assignee ?? me.id }), ...preset,
     }
   })
   const set = (patch: Partial<Task>) => setDraft((d) => ({ ...d, ...patch }))

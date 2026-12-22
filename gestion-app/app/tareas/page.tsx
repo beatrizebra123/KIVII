@@ -8,16 +8,17 @@ import { Empty, Person, Segmented, Select, useCanEdit, useName, useOpen } from '
 import { CategoryManager, useCategories, useIdeaCategory, useTodos } from '@/components/categories'
 import { CheckButton, setTask, TaskDrawer } from '@/components/task-drawer'
 import { Dot, NEUTRAL } from '@/components/color'
-import { TaskLine, useFromOthers } from '@/components/task-line'
+import { isFromOther } from '@/components/task-line'
 import { useMe } from '@/components/session'
 import { TaskDialog } from '@/components/task-dialog'
 
 const RANK = { alta: 0, media: 1, baja: 2 }
 
 export default function Tasks() {
+  const me = useMe()
   const canEdit = useCanEdit()
   const tasks = useTable('tasks')
-  const people = useTable('profiles').filter((p) => p.active).sort((a, b) => a.created_at.localeCompare(b.created_at))
+  const people = useTable('profiles').filter((p) => p.active).sort((a, b) => a.name.localeCompare(b.name, 'es'))
   const categories = useCategories('tarea')
   const [person, setPerson] = useState('')
   const [category, setCategory] = useState('')
@@ -26,27 +27,22 @@ export default function Tasks() {
   const [converting, setConverting] = useState<Task | null>(null)
   const [open, setOpen] = useOpen()
   const current = tasks.find((t) => t.id === open)
-  const name = useName()
-  const fromOthers = useFromOthers()
-  const senders = [...new Set(fromOthers.map((t) => t.created_by))]
-
   const ideaCategory = useIdeaCategory()
   const ideas = tasks
     .filter((t) => t.category_id === ideaCategory && (!person || t.created_by === person))
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
+  // Primero lo que ha puesto otra persona, luego lo que vence antes; lo hecho, al final.
   const shown = useTodos()
     .filter((t) => (!person || t.assignee === person) && (!category || t.category_id === category))
     .sort((a, b) =>
       Number(a.status === 'completada') - Number(b.status === 'completada')
       || (a.status === 'completada' ? (b.completed_at ?? '').localeCompare(a.completed_at ?? '') : 0)
+      || Number(isFromOther(b)) - Number(isFromOther(a))
       || (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999')
       || RANK[a.priority] - RANK[b.priority]
       || a.created_at.localeCompare(b.created_at))
-  const known = new Set(categories.map((c) => c.id))
-  const groups = [
-    ...categories.filter((c) => !c.is_idea).map((c) => ({ id: c.id, name: c.name, list: shown.filter((t) => t.category_id === c.id) })),
-    { id: '', name: 'Sin categoría', list: shown.filter((t) => !t.category_id || !known.has(t.category_id)) },
-  ].filter((g) => (g.id ? !category || g.id === category : g.list.length))
+  const columns = people.filter((p) => !person || p.id === person)
+  const loose = shown.filter((t) => !people.some((p) => p.id === t.assignee))
 
   return (
     <>
@@ -62,30 +58,31 @@ export default function Tasks() {
         <Segmented label="Persona" value={person} options={[['', 'Todas'], ...people.map((p): [string, string] => [p.id, p.name])]} onChange={setPerson} />
         <Select label="Categoría" value={category} onChange={setCategory} options={[['', 'Todas las categorías'], ...categories.map((c): [string, string] => [c.id, c.name])]} />
       </div>
+      {loose.length > 0 && (
+        <section className="group" aria-label="Sin responsable">
+          <h2>Sin responsable <small>{loose.length}</small></h2>
+          <ul className="tasks">{loose.map((t) => <TaskRow key={t.id} task={t} onOpen={() => setOpen(t.id)} />)}</ul>
+        </section>
+      )}
       <div className="board">
-        {senders.map((id) => (
-          <section key={id} className="column inbox" aria-label={`De ${name(id)}, para revisar`}>
-            <h2>De {name(id)}, para revisar</h2>
-            <ul className="lines">
-              {fromOthers.filter((t) => t.created_by === id).map((t) => <TaskLine key={t.id} task={t} showDate onOpen={() => setOpen(t.id)} />)}
-            </ul>
-          </section>
-        ))}
+        {(!category || category !== ideaCategory) && columns.map((p) => {
+          const list = shown.filter((t) => t.assignee === p.id)
+          return (
+            <section key={p.id} className="column" aria-label={p.name}>
+              <h2>{p.name} <small>{list.length}</small></h2>
+              <ul className="tasks">{list.map((t) => <TaskRow key={t.id} task={t} onOpen={() => setOpen(t.id)} />)}</ul>
+              {!list.length && <Empty>Sin tareas.</Empty>}
+            </section>
+          )
+        })}
         {ideaCategory && (!category || category === ideaCategory) && (
           <IdeaColumn id={ideaCategory} name={categories.find((c) => c.is_idea)!.name} list={ideas} onOpen={setOpen} onConvert={setConverting} />
         )}
-        {groups.map((g) => (
-          <section key={g.id} className={`column ${g.list.length ? '' : 'vacant'}`} aria-label={g.name}>
-            <h2>{g.name} <small>{g.list.length}</small></h2>
-            <ul className="tasks">{g.list.map((t) => <TaskRow key={t.id} task={t} onOpen={() => setOpen(t.id)} />)}</ul>
-          </section>
-        ))}
       </div>
-      {!shown.length && category !== ideaCategory && <Empty>{tasks.length ? 'No hay tareas con estos filtros.' : 'Todavía no hay tareas.'}</Empty>}
       {current && <TaskDrawer key={current.id} task={current} onClose={() => setOpen(null)} />}
       {creating && (
         <TaskDialog
-          preset={{ assignee: person || null, category_id: category || null }}
+          preset={{ assignee: person || me.id, category_id: category || null }}
           onClose={() => setCreating(false)} />
       )}
       {converting && <TaskDialog key={converting.id} idea={converting} onClose={() => setConverting(null)} />}
@@ -139,19 +136,22 @@ function TaskRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
   const comments = useTable('comments').filter((c) => c.task_id === task.id).length
   const files = useTable('attachments').filter((a) => a.task_id === task.id).length
   const done = task.status === 'completada'
+  const name = useName()
+  const category = useTable('categories').find((c) => c.id === task.category_id)?.name
   return (
     <li className={`task ${done ? 'done' : ''}`}>
       <CheckButton done={done} disabled={!canEdit} label={`Completar ${task.title}`} onChange={(v) => setTask(task.id, { status: v ? 'completada' : 'pendiente' })} />
       <button className="task-open" onClick={onOpen}>
         <span className="task-title">{task.color !== NEUTRAL && <Dot color={task.color} />}{task.title}</span>
         <span className="task-meta">
-          {task.status === 'en_progreso' && <span className="tag">En progreso</span>}
+          {!done && isFromOther(task) && <span className="tag from">De {name(task.created_by)}</span>}
+          {category && <span className="tag">{category}</span>}
+          {task.status === 'en_progreso' && <span>En progreso</span>}
           {task.priority !== 'media' && !done && <span className={`priority ${task.priority}`}>{PRIORITY[task.priority]}</span>}
           {subtasks.length > 0 && <span>{subtasks.filter((s) => s.done).length}/{subtasks.length}</span>}
           {comments > 0 && <span><MessageSquare size={13} /> {comments}</span>}
           {files > 0 && <span><Paperclip size={13} /> {files}</span>}
           {task.due_date && <span className={!done && task.due_date < today() ? 'late' : ''}>{dueLabel(task.due_date)}</span>}
-          <Person id={task.assignee} />
         </span>
       </button>
     </li>

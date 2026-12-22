@@ -113,12 +113,14 @@ input.title-input { border-width: 0 0 1px; border-radius: 0; padding-inline: 0; 
 .late { color: var(--alert) !important; font-weight: 600; }
 
 /* Tareas */
-.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 36px 28px; align-items: start; margin-bottom: 24px; }
-.column > h2 { font-size: 15px; margin-bottom: 12px; overflow-wrap: anywhere; }
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 28px 24px; align-items: start; }
+.column { min-width: 0; }
+.column > h2 { font-size: 17px; margin-bottom: 12px; overflow-wrap: anywhere; }
 .column .task { align-items: flex-start; padding: 13px 8px; }
 .column .task-open { flex-direction: column; align-items: flex-start; justify-content: flex-start; min-height: 24px; gap: 7px; padding: 0; }
 .column .task-meta { flex-wrap: wrap; white-space: normal; gap: 5px 11px; }
-.column.inbox { background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 12px 6px; }
+.column:not(.ideas-column) { padding-top: 14px; }
+.tag.from { background: var(--green); border-color: var(--green); }
 .ideas-column { background: #FFF2F7; border: 1px solid #FBE3EC; border-radius: var(--radius); padding: 14px 12px 6px; }
 .ideas-column .quick, .idea-note { border-color: #F3D3DF; }
 .idea-note:last-child { border: 0; }
@@ -128,8 +130,6 @@ input.title-input { border-width: 0 0 1px; border-radius: 0; padding-inline: 0; 
 .to-task { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; color: var(--muted); font-weight: 500; }
 .to-task:hover { color: var(--brown); text-decoration: underline; text-underline-offset: 3px; }
 .btn.fit { justify-self: start; }
-.inbox .lines li { padding-inline: 0; }
-.inbox .lines li:last-child { border: 0; }
 .quick { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .quick:focus-within { border-color: var(--brown); }
 .quick svg { flex: none; }
@@ -340,7 +340,7 @@ dialog.small .actions { margin-top: 22px; }
   .goal { margin-bottom: 26px; }
   .goal textarea, .goal input { font-size: 22px; }
   .page-head { margin-bottom: 22px; }
-  .column.vacant { display: none; }
+  .board { grid-template-columns: minmax(0, 1fr); }
   .task-open { flex-direction: column; align-items: flex-start; justify-content: center; padding: 11px 0; }
   .task-meta { flex-wrap: wrap; }
   .ideas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
