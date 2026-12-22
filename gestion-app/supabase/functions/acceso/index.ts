@@ -37,11 +37,8 @@ const sha256 = async (text: string) =>
 
 function checkPassword(value: unknown): string {
   const p = typeof value === 'string' ? value : ''
-  if (p.length < 10) throw new Problem('La contraseña debe tener al menos 10 caracteres.')
+  if (p.length < 6) throw new Problem('La contraseña debe tener al menos 6 caracteres.')
   if (new TextEncoder().encode(p).length > 72) throw new Problem('La contraseña es demasiado larga.')
-  if (/kivii|password|contrase|12345|qwerty/i.test(p) || new Set(p).size < 5) {
-    throw new Problem('Esa contraseña es muy fácil de adivinar. Elige otra.')
-  }
   return p
 }
 
@@ -71,7 +68,7 @@ async function session(email: string, password: string) {
 
 async function ensureFree(password: string, exceptUser?: string) {
   const owner = await match(password, true)
-  if (owner && owner.user_id !== exceptUser) throw new Problem('Esa contraseña no está disponible. Elige otra.')
+  if (owner && owner.user_id !== exceptUser) throw new Problem('Esa contraseña ya la usa otra persona. Como se entra sin usuario, cada persona necesita una distinta.')
 }
 
 async function createUser(name: string, role: string, password: string) {
@@ -170,6 +167,9 @@ Deno.serve(async (req) => {
     return Response.json(await handle(req), { headers: cors })
   } catch (e) {
     if (e instanceof Problem) return Response.json({ error: e.message }, { status: e.status, headers: cors })
+    if ((e as { code?: string })?.code === 'weak_password') {
+      return Response.json({ error: 'Supabase no acepta esa contraseña por ser demasiado corta o sencilla. Prueba con otra.' }, { status: 400, headers: cors })
+    }
     console.error(e)
     return Response.json({ error: 'No se ha podido completar. Inténtalo de nuevo.' }, { status: 500, headers: cors })
   }

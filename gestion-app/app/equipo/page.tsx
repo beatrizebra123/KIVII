@@ -76,7 +76,7 @@ function AddPerson({ onClose }: { onClose: () => void }) {
       <form className="stack" onSubmit={onSubmit}>
         <Field label="Nombre"><input autoFocus required maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Perfil"><Select value={role} options={ROLE} onChange={setRole} /></Field>
-        <Field label="Contraseña (mínimo 10 caracteres)"><input required minLength={10} autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <Field label="Contraseña (mínimo 6 caracteres)"><input required minLength={6} autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         <p className="muted small-text">Cada persona tiene la suya: es lo que la identifica al entrar. Apúntala ahora, después no se puede consultar.</p>
         {error}
         <div className="actions"><button className="btn primary" disabled={busy}>{busy ? 'Añadiendo…' : 'Añadir'}</button></div>
@@ -98,7 +98,7 @@ function ChangePassword({ person, own, onClose }: { person: Profile; own: boolea
     <Dialog type="modal" title={own ? 'Cambiar mi contraseña' : `Contraseña de ${person.name}`} onClose={onClose}>
       <form className="stack" onSubmit={onSubmit}>
         {own && <Field label="Contraseña actual"><input type="password" required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>}
-        <Field label="Contraseña nueva (mínimo 10 caracteres)"><input type={own ? 'password' : 'text'} required minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <Field label="Contraseña nueva (mínimo 6 caracteres)"><input type={own ? 'password' : 'text'} required minLength={6} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         {error}
         <div className="actions"><button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button></div>
       </form>

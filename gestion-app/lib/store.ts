@@ -39,13 +39,16 @@ export const rows = <K extends TableName>(table: K): Tables[K][] => state.data[t
 
 const pendingWrites = new Map<TableName, number>()
 const stale = new Set<TableName>()
+/** Sube al terminar cada cambio propio: delata las lecturas que empezaron antes. */
+const finished = new Map<TableName, number>()
 const latest = new Map<TableName, number>()
 let generation = 0
 
-async function load(table: TableName) {
+async function load(table: TableName): Promise<void> {
   const gen = generation
   const turn = (latest.get(table) ?? 0) + 1
   latest.set(table, turn)
+  const before = finished.get(table)
   const keys = KEYS[table] ?? ['id']
   const all: unknown[] = []
   for (let from = 0; ; from += PAGE) {
@@ -59,6 +62,7 @@ async function load(table: TableName) {
   if (gen !== generation || turn !== latest.get(table)) return
   // Con cambios propios a medio guardar, esta lectura puede ser antigua: se repite al terminar.
   if (pendingWrites.get(table)) { stale.add(table); return }
+  if (before !== finished.get(table)) return load(table)
   setRows(table, all as never)
 }
 
@@ -154,6 +158,7 @@ function write(table: TableName, run: () => PromiseLike<DbResult>): Promise<bool
   }).finally(() => {
     const left = (pendingWrites.get(table) ?? 1) - 1
     pendingWrites.set(table, left)
+    finished.set(table, (finished.get(table) ?? 0) + 1)
     if (gen === generation) set({ saving: Math.max(0, state.saving - 1) })
     if (!left && stale.delete(table)) void refresh(table)
   })

@@ -135,8 +135,8 @@ function LinkForm({ token, onDone }: { token: string; onDone: () => void }) {
             <input required maxLength={60} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
         )}
-        <label className="field"><span>Contraseña (mínimo 10 caracteres)</span>
-          <input type="password" required minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <label className="field"><span>Contraseña (mínimo 6 caracteres)</span>
+          <input type="password" required minLength={6} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         <label className="field"><span>Repite la contraseña</span>
           <input type="password" required autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />

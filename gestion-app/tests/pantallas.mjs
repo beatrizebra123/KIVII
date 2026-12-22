@@ -43,7 +43,7 @@ let dev
 await t('alta por enlace: nombre y contraseña', async () => {
   await bea.goto(`${BASE}/#enlace=${token}`)
   await bea.getByLabel('Tu nombre').fill('Bea')
-  await bea.getByLabel('Contraseña (mínimo 10 caracteres)').fill('manzana-Roja-77')
+  await bea.getByLabel('Contraseña (mínimo 6 caracteres)').fill('manzana-Roja-77')
   await bea.getByLabel('Repite la contraseña').fill('manzana-Roja-77')
   await snap(bea, '00-alta')
   await bea.getByRole('button', { name: 'Guardar y entrar' }).click()
@@ -53,7 +53,7 @@ await t('añadir al developer y que entre solo con contraseña', async () => {
   await nav(bea, 'Equipo')
   await bea.getByRole('button', { name: 'Añadir persona' }).click()
   await bea.getByRole('dialog').getByLabel('Nombre').fill('Alex Dev')
-  await bea.getByLabel(/Contraseña \(mínimo/).fill('tornillo-Azul-88')
+  await bea.getByLabel(/Contraseña \(mínimo/).fill('kivii123')
   await bea.getByRole('button', { name: 'Añadir', exact: true }).click()
   await bea.getByRole('dialog').waitFor({ state: 'detached' })
   dev = await person('dev', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
@@ -61,7 +61,7 @@ await t('añadir al developer y que entre solo con contraseña', async () => {
   await dev.getByLabel('Contraseña').fill('incorrecta-1')
   await dev.getByRole('button', { name: 'Entrar' }).click()
   await dev.getByText('Contraseña incorrecta.').waitFor()
-  await dev.getByLabel('Contraseña').fill('tornillo-Azul-88')
+  await dev.getByLabel('Contraseña').fill('kivii123')
   await dev.getByRole('button', { name: 'Entrar' }).click()
   await dev.getByRole('heading', { name: /Tareas de hoy/ }).waitFor()
   await snap(bea, '01-equipo')
@@ -100,6 +100,7 @@ await t('tareas: detalle, subtareas, comentario y archivo', async () => {
 await t('tareas: completar pone la fila en verde en ambos; filtros', async () => {
   await bea.getByRole('checkbox', { name: 'Completar Publicar en Instagram' }).click()
   await dev.locator('.task.done', { hasText: 'Publicar en Instagram' }).waitFor()
+  await bea.waitForTimeout(300) // Espera a que termine la transición de color
   const bg = await bea.locator('.task.done').evaluate((e) => getComputedStyle(e.querySelector('.tick')).backgroundColor)
   assert.equal(bg, 'rgb(204, 255, 0)')
   await snap(bea, '04-tareas'); await snap(dev, '05-tareas-movil')
@@ -196,8 +197,13 @@ await t('documentos: vista previa de Word y Excel, buscar, descargar y mover', a
   await bea.getByText('Presupuesto.xlsx').click()
   await bea.getByRole('cell', { name: '12,5' }).waitFor(); await snap(bea, '11-excel')
   await bea.keyboard.press('Escape')
+  await bea.getByRole('dialog').waitFor({ state: 'detached' })
   await bea.getByLabel('Buscar archivos').fill('reunion')
   await bea.getByText('Contratos / 2026').waitFor()
+  await bea.getByText('Acta reunión.docx').click()
+  await bea.getByRole('dialog').getByLabel('Carpeta').waitFor(); await bea.keyboard.press('Escape')
+  await bea.getByRole('dialog').waitFor({ state: 'detached' })
+  assert.equal(await bea.getByLabel('Buscar archivos').inputValue(), 'reunion')
   await bea.getByLabel('Buscar archivos').fill(''); await snap(bea, '12-documentos'); await snap(dev, '13-documentos-movil')
 })
 const inMonth = (d) => `${new Date().toLocaleDateString('sv').slice(0, 8)}${String(d).padStart(2, '0')}`
@@ -242,6 +248,34 @@ await t('inicio: objetivo del mes y tareas de hoy, en ambos', async () => {
   await bea.getByRole('button', { name: 'Responder a la imprenta' }).click()
   await bea.getByRole('dialog').getByLabel('Añadir subtarea').waitFor(); await bea.keyboard.press('Escape')
   await bea.locator('.chip', { hasText: 'Lanzar la beta' }).click(); await bea.getByRole('dialog').getByLabel('Tipo').waitFor(); await bea.keyboard.press('Escape')
+})
+await t('una lectura lenta no tapa lo que se acaba de guardar', async () => {
+  await saved(bea); await bea.waitForTimeout(500)
+  // La lectura sale antes de guardar y su respuesta llega justo después, sin aviso todavía del servidor.
+  let release, reads = 0
+  const written = new Promise((ok) => { release = ok })
+  await bea.route(/rest\/v1\/tasks/, async (r) => {
+    if (r.request().method() === 'POST') { const res = await r.fetch(); await r.fulfill({ response: res }); setTimeout(release, 5); return }
+    if (r.request().method() !== 'GET') return r.continue()
+    if (reads++) { await new Promise((ok) => setTimeout(ok, 1000)); return r.continue() }
+    const res = await r.fetch(); await written; await r.fulfill({ response: res })
+  })
+  await bea.evaluate(() => {
+    window.dispatchEvent(new Event('online'))
+    window.lost = 0; let seen = false
+    const look = () => {
+      const on = document.querySelector('.day-list').textContent.includes('Tarea con lectura lenta')
+      if (seen && !on) window.lost++
+      seen ||= on; requestAnimationFrame(look)
+    }
+    look()
+  })
+  await bea.waitForTimeout(300)
+  await bea.getByLabel('Nueva tarea para hoy').fill('Tarea con lectura lenta'); await bea.keyboard.press('Enter')
+  await bea.waitForTimeout(2500)
+  assert.ok(reads > 1); assert.equal(await bea.evaluate(() => window.lost), 0, 'ha desaparecido de la pantalla')
+  await bea.getByRole('button', { name: 'Tarea con lectura lenta', exact: true }).waitFor()
+  await bea.unroute(/rest\/v1\/tasks/)
 })
 await t('recargar conserva los datos y la sesión', async () => {
   await nav(bea, 'Inicio'); await bea.getByRole('heading', { name: /Tareas de hoy/ }).waitFor(); await saved(bea); await bea.reload()

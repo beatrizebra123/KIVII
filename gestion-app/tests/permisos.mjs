@@ -24,7 +24,7 @@ const [token] = process.argv.slice(2)
 const PW = { bea: 'manzana-Roja-77', dev: 'tornillo-Azul-88', lector: 'ventana-Gris-99' }
 let bea, dev, lector
 
-await t('contraseña débil rechazada', async () => assert.equal((await call({ action: 'usar_enlace', token, name: 'Bea', password: 'kivii123456' })).status, 400))
+await t('contraseña de menos de 6 caracteres rechazada', async () => assert.equal((await call({ action: 'usar_enlace', token, name: 'Bea', password: 'kivii' })).status, 400))
 await t('el enlace crea la cuenta admin y no se reutiliza', async () => {
   bea = await as(await call({ action: 'usar_enlace', token, name: 'Bea', password: PW.bea }))
   assert.equal((await call({ action: 'usar_enlace', token, name: 'X', password: PW.dev })).status, 404)
@@ -32,6 +32,11 @@ await t('el enlace crea la cuenta admin y no se reutiliza', async () => {
 await t('admin crea usuarios; contraseña repetida rechazada', async () => {
   assert.equal((await call({ action: 'crear_usuario', name: 'Dup', role: 'miembro', password: PW.bea }, bea.token)).status, 400)
   assert.ok((await call({ action: 'crear_usuario', name: 'Dev', role: 'miembro', password: PW.dev }, bea.token)).id)
+  const facil = await call({ action: 'crear_usuario', name: 'Fácil', role: 'lector', password: '123456' }, bea.token)
+  assert.ok(facil.id)
+  assert.ok((await call({ action: 'entrar', password: '123456' })).access_token)
+  assert.ok((await call({ action: 'cambiar_contrasena', user_id: facil.id, password: 'kivii1' }, bea.token)).ok)
+  assert.ok((await call({ action: 'entrar', password: 'kivii1' })).access_token)
   assert.ok((await call({ action: 'crear_usuario', name: 'Lector', role: 'lector', password: PW.lector }, bea.token)).id)
 })
 await t('entrar solo con contraseña', async () => {
