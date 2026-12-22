@@ -183,7 +183,12 @@ await t('tareas: tres columnas que caben; lo que pone otra persona se distingue 
 })
 await t('IDEA: apuntar sin check y convertir en tarea', async () => {
   const col = (p) => p.getByRole('region', { name: 'IDEA' })
-  for (const x of ['Vídeo con un fontanero', 'Pegatinas para furgonetas']) { await bea.getByLabel('Nueva idea').fill(x); await bea.keyboard.press('Enter') }
+  for (const x of ['Vídeo con un fontanero', 'Pegatinas para furgonetas']) {
+    await bea.getByRole('button', { name: 'Nueva idea' }).click()
+    const i = bea.getByRole('dialog', { name: 'Nueva idea' })
+    await i.getByLabel('Título').fill(x); await i.getByLabel('Título').press('Enter'); await i.waitFor({ state: 'detached' })
+  }
+  assert.equal(await bea.getByPlaceholder('Apunta una idea').count(), 0)
   await col(dev).getByText('Vídeo con un fontanero').waitFor()
   assert.equal(await col(bea).getByRole('checkbox').count(), 0)
   assert.equal(await bea.getByRole('link', { name: 'Ideas' }).count(), 0)

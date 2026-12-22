@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { Image as ImageIcon, Lightbulb, ListChecks, MessageSquare, Paperclip, Plus, SlidersHorizontal } from 'lucide-react'
-import { insert, useTable } from '@/lib/store'
+import { useTable } from '@/lib/store'
 import { PRIORITY, type Task } from '@/lib/types'
 import { dueLabel, today } from '@/lib/dates'
 import { Dialog, Empty, Person, Segmented, Select, useCanEdit, useName, useOpen } from '@/components/ui'
@@ -80,7 +80,7 @@ export default function Tasks() {
           )
         })}
         {ideaCategory && (!category || category === ideaCategory) && (
-          <IdeaColumn id={ideaCategory} name={categories.find((c) => c.is_idea)!.name} list={ideas} onOpen={setOpen} onConvert={setConverting} />
+          <IdeaColumn name={categories.find((c) => c.is_idea)!.name} list={ideas} onOpen={setOpen} onConvert={setConverting} />
         )}
       </div>
       {current && <TaskDrawer key={current.id} task={current} onClose={() => setOpen(null)} />}
@@ -96,35 +96,18 @@ export default function Tasks() {
   )
 }
 
-/** Ideas sueltas: se apuntan con solo el título y no llevan check hasta que alguien las convierte en tarea. */
-function IdeaColumn({ id, name, list, onOpen, onConvert }: {
-  id: string; name: string; list: Task[]; onOpen: (id: string) => void; onConvert: (t: Task) => void
+/** Ideas sueltas: no llevan check hasta que alguien las convierte en tarea. */
+function IdeaColumn({ name, list, onOpen, onConvert }: {
+  name: string; list: Task[]; onOpen: (id: string) => void; onConvert: (t: Task) => void
 }) {
-  const me = useMe()
   const canEdit = useCanEdit()
-  const [title, setTitle] = useState('')
-  const add = () => {
-    if (!title.trim()) return
-    const now = new Date().toISOString()
-    void insert('tasks', {
-      id: crypto.randomUUID(), title: title.trim(), description: '', status: 'pendiente', priority: 'media', due_date: null, assignee: null,
-      category_id: id, color: NEUTRAL, created_by: me.id, completed_at: null, created_at: now, updated_at: now,
-    })
-    setTitle('')
-  }
   return (
-    <section className="column ideas-column" aria-label={name}>
+    <section className="column" aria-label={name}>
       <h2>{name} <small>{list.length}</small></h2>
-      {canEdit && (
-        <form className="quick" onSubmit={(e) => { e.preventDefault(); add() }}>
-          <Plus size={16} /><input placeholder="Apunta una idea" aria-label="Nueva idea" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />
-        </form>
-      )}
-      <ul>
-        {list.map((t) => (
-          <IdeaNote key={t.id} idea={t} onOpen={() => onOpen(t.id)} onConvert={canEdit ? () => onConvert(t) : undefined} />
-        ))}
+      <ul className="idea-notes">
+        {list.map((t) => <IdeaNote key={t.id} idea={t} onOpen={() => onOpen(t.id)} onConvert={canEdit ? () => onConvert(t) : undefined} />)}
       </ul>
+      {!list.length && <Empty>Sin ideas.</Empty>}
     </section>
   )
 }
