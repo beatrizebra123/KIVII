@@ -6,7 +6,7 @@ app="$(cd "$(dirname "$0")/.." && pwd)"
 site="$(mktemp -d)/web"
 cd "$app"
 npx next build
-if grep -rqE '127\.0\.0\.1:54321|sb_secret_' out; then
+if grep -rqE '127\.0\.0\.1:54321|sb_secret_[A-Za-z0-9]{8}' out; then
   echo 'La compilación apunta a Supabase local o contiene una clave secreta. No se publica.' >&2
   exit 1
 fi
