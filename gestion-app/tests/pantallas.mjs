@@ -27,6 +27,13 @@ const t = async (name, fn) => {
 }
 const snap = (p, name) => p.waitForTimeout(350).then(() => p.screenshot({ path: `${shots}/${name}.png` }))
 const nav = (p, name) => p.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name }).click()
+const newTask = async (p, title, more = async () => {}) => {
+  await p.getByRole('button', { name: 'Nueva tarea' }).click()
+  const d = p.getByRole('dialog', { name: 'Nueva tarea' })
+  await d.getByLabel('Título').fill(title); await more(d)
+  await d.getByLabel('Título').press('Enter'); await d.waitFor({ state: 'detached' })
+}
+const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv') }
 const saved = (p) => p.getByText('Todo guardado').waitFor({ state: 'attached' })
 const dropFiles = async (p, selector, names) => {
   const files = names.map((name) => ({ name, b64: readFileSync(`${fx}/${name}`).toString('base64') }))
@@ -70,9 +77,27 @@ await t('tareas: crear, y aparece en el otro dispositivo sin recargar', async ()
   await nav(bea, 'Tareas'); await nav(dev, 'Tareas')
   await dev.waitForTimeout(1500)
   for (const x of ['Preparar la beta', 'Revisar textos legales', 'Publicar en Instagram']) {
-    await bea.getByLabel('Nueva tarea').fill(x); await bea.keyboard.press('Enter')
+    await newTask(bea, x)
   }
   await dev.getByText('Preparar la beta').waitFor()
+})
+await t('tareas: crear con descripción, fecha y responsable', async () => {
+  await newTask(bea, 'Llamar al banco', async (d) => {
+    await d.getByLabel('Descripción').fill('Preguntar por la cuenta de empresa.')
+    await d.getByLabel('Fecha').fill(inDays(1)); await d.getByLabel('Responsable').selectOption({ label: 'Alex Dev' })
+    await snap(bea, '22-nueva-tarea')
+  })
+  await dev.locator('.task', { hasText: 'Llamar al banco' }).getByText('Mañana').waitFor()
+  await dev.getByText('Llamar al banco').click()
+  const d = dev.getByRole('dialog')
+  assert.equal(await d.getByLabel('Descripción').inputValue(), 'Preguntar por la cuenta de empresa.')
+  assert.equal(await d.getByLabel('Fecha').inputValue(), inDays(1))
+  await dev.getByRole('button', { name: 'Cerrar' }).click(); await d.waitFor({ state: 'detached' })
+  await dev.getByRole('button', { name: 'Nueva tarea' }).click(); await snap(dev, '23-nueva-tarea-movil')
+  await dev.getByRole('button', { name: 'Cerrar' }).click()
+  await bea.getByText('Llamar al banco').click(); await bea.getByRole('dialog').getByRole('button', { name: 'Eliminar', exact: true }).click()
+  await bea.getByRole('dialog', { name: '' }).getByRole('button', { name: 'Eliminar' }).last().click()
+  await bea.getByText('Llamar al banco').waitFor({ state: 'detached' }); await dev.getByText('Llamar al banco').waitFor({ state: 'detached' })
 })
 await t('tareas: detalle, subtareas, comentario y archivo', async () => {
   await bea.getByText('Preparar la beta').click()
@@ -82,7 +107,7 @@ await t('tareas: detalle, subtareas, comentario y archivo', async () => {
   await d.getByLabel('Prioridad').selectOption('alta')
   await d.getByLabel('Estado').selectOption('en_progreso')
   await d.getByLabel('Categoría').selectOption({ label: 'Producto' })
-  await d.getByLabel('Fecha límite').fill(new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10))
+  await d.getByLabel('Fecha').fill(inDays(3))
   for (const s of ['Invitar a diez autónomos', 'Escribir la encuesta']) { await d.getByLabel('Añadir subtarea').fill(s); await bea.keyboard.press('Enter') }
   await d.getByRole('checkbox', { name: 'Invitar a diez autónomos' }).click()
   await dropFiles(bea, 'dialog .drop', ['paleta.jpg'])
@@ -241,7 +266,7 @@ await t('inicio: objetivo del mes y tareas de hoy, en ambos', async () => {
   await bea.locator('.chip', { hasText: 'Conseguir cien' }).waitFor()
   await bea.waitForTimeout(500); assert.equal(await bea.locator('.chip', { hasText: 'Conseguir cien' }).count(), 1)
   await bea.getByRole('button', { name: 'Hoy', exact: true }).click()
-  for (const x of ['Llamar a la gestoría', 'Responder a la imprenta']) { await bea.getByLabel('Nueva tarea para hoy').fill(x); await bea.keyboard.press('Enter') }
+  for (const x of ['Llamar a la gestoría', 'Responder a la imprenta']) await newTask(bea, x)
   await dev.getByRole('button', { name: 'Llamar a la gestoría', exact: true }).waitFor()
   await dev.getByRole('checkbox', { name: 'Completar Llamar a la gestoría' }).click()
   await bea.locator('.lines .done', { hasText: 'Llamar a la gestoría' }).waitFor()
@@ -271,7 +296,7 @@ await t('una lectura lenta no tapa lo que se acaba de guardar', async () => {
     look()
   })
   await bea.waitForTimeout(300)
-  await bea.getByLabel('Nueva tarea para hoy').fill('Tarea con lectura lenta'); await bea.keyboard.press('Enter')
+  await newTask(bea, 'Tarea con lectura lenta')
   await bea.waitForTimeout(2500)
   assert.ok(reads > 1); assert.equal(await bea.evaluate(() => window.lost), 0, 'ha desaparecido de la pantalla')
   await bea.getByRole('button', { name: 'Tarea con lectura lenta', exact: true }).waitFor()
@@ -291,7 +316,7 @@ await t('recargar conserva los datos y la sesión', async () => {
 await t('sin conexión: el cambio espera y se guarda al volver', async () => {
   await nav(bea, 'Tareas'); await nav(dev, 'Tareas')
   await bea.context().setOffline(true)
-  await bea.getByLabel('Nueva tarea').fill('Escrita sin conexión'); await bea.keyboard.press('Enter')
+  await newTask(bea, 'Escrita sin conexión')
   await bea.getByText('Sin conexión, reintentando').waitFor({ timeout: 20000 })
   await bea.context().setOffline(false)
   await dev.getByText('Escrita sin conexión').waitFor({ timeout: 20000 })

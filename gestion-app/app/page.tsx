@@ -9,6 +9,7 @@ import { AutoText, Empty, useCanEdit, useOpen } from '@/components/ui'
 import { Calendar } from '@/components/calendar'
 import { EventDialog, COLORS } from '@/components/event-dialog'
 import { CheckButton, setTask, TaskDrawer } from '@/components/task-drawer'
+import { TaskDialog } from '@/components/task-dialog'
 import { useMe } from '@/components/session'
 
 export default function Home() {
@@ -69,9 +70,8 @@ function MonthGoal({ month }: { month: Date }) {
 
 /** Lo que vence hoy, lo atrasado y lo que se ha completado hoy. */
 function DayTasks({ onOpen }: { onOpen: (id: string) => void }) {
-  const me = useMe()
   const canEdit = useCanEdit()
-  const [title, setTitle] = useState('')
+  const [creating, setCreating] = useState(false)
   const now = today()
   const tasks = useTable('tasks')
     .filter((t) => (t.status === 'completada'
@@ -79,23 +79,10 @@ function DayTasks({ onOpen }: { onOpen: (id: string) => void }) {
       : !!t.due_date && t.due_date <= now))
     .sort((a, b) => Number(a.status === 'completada') - Number(b.status === 'completada')
       || a.due_date!.localeCompare(b.due_date!) || a.created_at.localeCompare(b.created_at))
-  const add = () => {
-    if (!title.trim()) return
-    const at = new Date().toISOString()
-    void insert('tasks', {
-      id: crypto.randomUUID(), title: title.trim(), description: '', status: 'pendiente', priority: 'media', due_date: now,
-      assignee: null, category_id: null, created_by: me.id, completed_at: null, created_at: at, updated_at: at,
-    })
-    setTitle('')
-  }
   return (
     <section className="day-list">
       <h2>Tareas de hoy <Link href="/tareas">Ver todas</Link></h2>
-      {canEdit && (
-        <form className="quick" onSubmit={(e) => { e.preventDefault(); add() }}>
-          <Plus size={16} /><input placeholder="Añade una para hoy" aria-label="Nueva tarea para hoy" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />
-        </form>
-      )}
+      {canEdit && <button className="quick" onClick={() => setCreating(true)}><Plus size={16} /> Nueva tarea</button>}
       {!tasks.length && <Empty>Nada para hoy.</Empty>}
       <ul className="lines">
         {tasks.map((t) => {
@@ -109,6 +96,7 @@ function DayTasks({ onOpen }: { onOpen: (id: string) => void }) {
           )
         })}
       </ul>
+      {creating && <TaskDialog preset={{ due_date: now }} onClose={() => setCreating(false)} />}
     </section>
   )
 }

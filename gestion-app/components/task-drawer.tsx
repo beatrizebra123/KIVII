@@ -54,7 +54,7 @@ export function TaskDrawer({ task, onClose }: { task: Task; onClose: () => void 
         <Field label="Estado"><Select value={task.status} options={TASK_STATUS} disabled={!canEdit} onChange={(status) => set({ status })} /></Field>
         <Field label="Responsable"><PersonSelect value={task.assignee} disabled={!canEdit} onChange={(assignee) => set({ assignee })} /></Field>
         <Field label="Prioridad"><Select value={task.priority} options={PRIORITY} disabled={!canEdit} onChange={(priority) => set({ priority })} /></Field>
-        <Field label="Fecha límite"><input type="date" value={task.due_date ?? ''} disabled={!canEdit} onChange={(e) => set({ due_date: e.target.value || null })} /></Field>
+        <Field label="Fecha"><input type="date" value={task.due_date ?? ''} disabled={!canEdit} onChange={(e) => set({ due_date: e.target.value || null })} /></Field>
         <Field label="Categoría"><CategorySelect kind="tarea" value={task.category_id} disabled={!canEdit} onChange={(category_id) => set({ category_id })} /></Field>
       </div>
       <section className="block">

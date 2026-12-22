@@ -50,7 +50,7 @@ input.title-input { border-width: 0 0 1px; border-radius: 0; padding-inline: 0; 
 .small-text { font-size: 12.5px; }
 .error { color: var(--alert); font-weight: 500; }
 .empty { color: var(--muted); padding: 22px 0; }
-.field { display: grid; gap: 6px; font-size: 14.5px; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; font-size: 14.5px; }
 .field > span { font-size: 12.5px; font-weight: 500; color: var(--muted); }
 .check { display: flex; align-items: center; gap: 9px; min-height: 32px; }
 
@@ -118,9 +118,8 @@ input.title-input { border-width: 0 0 1px; border-radius: 0; padding-inline: 0; 
 .quick:focus-within { border-color: var(--brown); }
 .quick svg { flex: none; }
 .quick input { border: 0; padding-inline: 0; color: var(--brown); background: none; }
-.quick.big { margin-bottom: 36px; padding-bottom: 6px; }
-.quick.big input { font-size: 16px; }
-.quick .btn { min-height: 34px; color: var(--brown); }
+button.quick { width: 100%; min-height: 40px; }
+button.quick:hover { color: var(--brown); border-color: var(--brown); }
 .group { margin-bottom: 36px; }
 .group > h2 { margin-bottom: 10px; font-size: 15px; }
 .tasks { border-top: 1px solid var(--line); }
